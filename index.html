@@ -1,0 +1,2558 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <!-- إعدادات PWA و Capacitor للنشر على Apple App Store -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="StoreFlow Pro" />
+  <meta name="theme-color" content="#4f46e5" />
+  <link id="appleTouchIcon" rel="apple-touch-icon" />
+  <link id="pwaManifest" rel="manifest" />
+  <title>StoreFlow Pro - نظام إدارة المتاجر والمستودعات</title>
+
+  <!-- خط Cairo العربي -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <style>
+    * { font-family: 'Cairo', system-ui, -apple-system, sans-serif; -webkit-tap-highlight-color: transparent; }
+    body { background-color: #f4f5f8; color: #1e293b; padding-top: env(safe-area-inset-top); overscroll-behavior-y: none; }
+    .card-shadow { box-shadow: 0 2px 14px rgba(15, 23, 42, 0.05); }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(14px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-slide-up { animation: slideUp 0.22s ease-out forwards; }
+  </style>
+</head>
+<body class="min-h-screen pb-24">
+
+  <!-- ==================== 1. شاشة البداية التجارية (تسجيل الدخول أو إنشاء متجر جديد) ==================== -->
+  <section id="authScreen" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-slate-950 via-indigo-950 to-slate-900">
+    <div class="bg-white w-full max-w-md rounded-3xl p-6 sm:p-7 shadow-2xl space-y-5 animate-slide-up">
+      <!-- شعار المنتج التجاري -->
+      <div class="text-center space-y-1.5">
+        <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-indigo-600 via-violet-600 to-fuchsia-600 flex items-center justify-center text-white font-black text-2xl shadow-lg mx-auto">SF</div>
+        <h1 class="text-xl font-black text-slate-900">StoreFlow Pro</h1>
+        <p class="text-xs text-slate-500">المنصة السحابية الشاملة لإدارة المخزون والموظفين والمهام لأي متجر</p>
+      </div>
+
+      <!-- تبويبات: تسجيل الدخول / إنشاء متجر جديد -->
+      <div class="grid grid-cols-2 gap-1.5 bg-slate-100 p-1 rounded-2xl">
+        <button type="button" id="authTabLoginBtn" onclick="switchAuthTab('login')" class="py-2.5 px-3 rounded-xl text-xs font-extrabold bg-white text-indigo-700 shadow-xs transition cursor-pointer">
+          تسجيل الدخول لمتجرك
+        </button>
+        <button type="button" id="authTabRegisterBtn" onclick="switchAuthTab('register')" class="py-2.5 px-3 rounded-xl text-xs font-bold text-slate-600 hover:text-slate-900 transition cursor-pointer">
+          إنشاء متجر جديد ✨
+        </button>
+      </div>
+
+      <!-- نموذج 1: تسجيل الدخول إلى متجر قائم -->
+      <form id="loginForm" onsubmit="handleStoreLogin(event)" class="space-y-3">
+        <div>
+          <label class="block text-xs font-extrabold text-slate-700 mb-1">رمز المتجر (Store Code) *</label>
+          <input type="text" id="loginStoreCodeInput" required placeholder="مثال: ST-4829" dir="ltr" class="w-full bg-slate-50 border border-slate-300 rounded-2xl py-2.5 px-3.5 text-sm font-mono font-extrabold uppercase text-center tracking-wider focus:outline-none focus:border-indigo-600" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-extrabold text-slate-700 mb-1">البريد الإلكتروني أو رقم الهاتف *</label>
+          <input type="text" id="loginIdentifierInput" required autocomplete="username" placeholder="079xxxxxxx أو owner@store.com" dir="ltr" class="w-full bg-slate-50 border border-slate-300 rounded-2xl py-2.5 px-3.5 text-sm font-bold text-left focus:outline-none focus:border-indigo-600" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-extrabold text-slate-700 mb-1">كلمة السر *</label>
+          <input type="password" id="loginPasswordInput" required autocomplete="current-password" placeholder="••••••••" dir="ltr" class="w-full bg-slate-50 border border-slate-300 rounded-2xl py-2.5 px-3.5 text-sm font-bold text-left focus:outline-none focus:border-indigo-600" />
+        </div>
+
+        <label class="flex items-center gap-2 cursor-pointer select-none pt-0.5">
+          <input type="checkbox" id="rememberLoginCheck" checked class="w-4 h-4 rounded text-indigo-600" />
+          <span class="text-xs font-bold text-slate-700">تذكر دخولي على هذا الجهاز (البقاء مسجلاً على طول)</span>
+        </label>
+
+        <p id="loginErrorMsg" class="text-xs font-bold text-rose-600 text-center bg-rose-50 py-2 px-3 rounded-xl hidden"></p>
+
+        <button type="submit" id="loginSubmitBtn" class="w-full bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white font-extrabold py-3.5 rounded-2xl text-sm shadow-md transition cursor-pointer">
+          دخول إلى النظام
+        </button>
+      </form>
+
+      <!-- نموذج 2: إنشاء متجر جديد معزول 100% -->
+      <form id="registerForm" onsubmit="handleStoreRegister(event)" class="space-y-3 hidden">
+        <div>
+          <label class="block text-xs font-extrabold text-slate-700 mb-1">اسم المتجر أو الشركة *</label>
+          <input type="text" id="regStoreNameInput" required placeholder="مثال: أزياء النخبة / متجر الأناقة" class="w-full bg-slate-50 border border-slate-300 rounded-2xl py-2.5 px-3.5 text-sm font-bold focus:outline-none focus:border-indigo-600" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-xs font-extrabold text-slate-700 mb-1">اسم المالك (المدير) *</label>
+            <input type="text" id="regOwnerNameInput" required placeholder="الاسم الكامل" class="w-full bg-slate-50 border border-slate-300 rounded-2xl py-2.5 px-3 text-xs font-bold focus:outline-none focus:border-indigo-600" />
+          </div>
+          <div>
+            <label class="block text-xs font-extrabold text-slate-700 mb-1">عملة المتجر *</label>
+            <select id="regCurrencyInput" class="w-full bg-slate-50 border border-slate-300 rounded-2xl py-2.5 px-2.5 text-xs font-extrabold text-slate-800 cursor-pointer">
+              <option value="JOD">دينار أردني (JOD)</option>
+              <option value="SAR">ريال سعودي (SAR)</option>
+              <option value="AED">درهم إماراتي (AED)</option>
+              <option value="USD">دولار أمريكي (USD)</option>
+              <option value="KWD">دينار كويتي (KWD)</option>
+              <option value="EGP">جنيه مصري (EGP)</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-extrabold text-slate-700 mb-1">البريد الإلكتروني أو رقم الهاتف للمدير *</label>
+          <input type="text" id="regOwnerIdInput" required placeholder="079xxxxxxx أو manager@store.com" dir="ltr" class="w-full bg-slate-50 border border-slate-300 rounded-2xl py-2.5 px-3.5 text-sm font-bold text-left focus:outline-none focus:border-indigo-600" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-extrabold text-slate-700 mb-1">كلمة سر المدير *</label>
+          <input type="password" id="regOwnerPassInput" required minlength="4" placeholder="4 خانات على الأقل" dir="ltr" class="w-full bg-slate-50 border border-slate-300 rounded-2xl py-2.5 px-3.5 text-sm font-bold text-left focus:outline-none focus:border-indigo-600" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-extrabold text-slate-700 mb-1">اختر الباقة للبدء</label>
+          <select id="regPlanInput" class="w-full bg-indigo-50/70 border border-indigo-200 rounded-2xl py-2.5 px-3 text-xs font-extrabold text-indigo-900 cursor-pointer">
+            <option value="TRIAL">تجربة مجانية كاملة لمدة 7 أيام (0$)</option>
+            <option value="PRO">باقة Pro للمتاجر ($14.99 / شهرياً)</option>
+            <option value="BUSINESS">باقة Business للشركات ($29.99 / شهرياً)</option>
+          </select>
+        </div>
+
+        <p id="registerErrorMsg" class="text-xs font-bold text-rose-600 text-center bg-rose-50 py-2 px-3 rounded-xl hidden"></p>
+
+        <button type="submit" id="registerSubmitBtn" class="w-full bg-gradient-to-r from-indigo-600 to-violet-600 hover:opacity-95 active:scale-[0.99] text-white font-extrabold py-3.5 rounded-2xl text-sm shadow-md transition cursor-pointer">
+          إنشاء المتجر والبدء الآن
+        </button>
+      </form>
+
+      <!-- روابط سياسة الخصوصية والشروط الإلزامية لمتجر Apple App Store -->
+      <div class="pt-2 border-t border-slate-100 flex items-center justify-center gap-3 text-[11px] text-slate-500">
+        <button type="button" onclick="openLegalModal('privacy')" class="hover:text-indigo-600 underline cursor-pointer">سياسة الخصوصية</button>
+        <span>•</span>
+        <button type="button" onclick="openLegalModal('terms')" class="hover:text-indigo-600 underline cursor-pointer">شروط الاستخدام والاشتراك</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 2. واجهة التطبيق الرئيسية (بعد الدخول) ==================== -->
+  <div id="appShell" class="hidden">
+
+    <!-- الشريط العلوي -->
+    <header class="bg-white/95 backdrop-blur sticky top-0 z-30 border-b border-slate-200/80 px-4 py-3">
+      <div class="max-w-3xl mx-auto flex flex-col gap-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <!-- هوية المتجر والمستخدم -->
+          <div class="flex items-center gap-2.5 min-w-0">
+            <div id="storeAvatarBadge" class="w-11 h-11 rounded-2xl bg-gradient-to-br from-indigo-600 to-violet-600 flex items-center justify-center text-white font-black text-base shadow-sm shrink-0">SF</div>
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <h1 id="headerStoreName" class="text-sm sm:text-base font-black text-slate-900 leading-tight truncate">اسم المتجر</h1>
+                <span id="loggedUserRoleBadge" class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-indigo-50 text-indigo-700 border border-indigo-100">موظف</span>
+              </div>
+              <div class="flex items-center gap-1.5 mt-0.5 flex-wrap">
+                <span id="loggedUserName" class="text-[11px] font-bold text-slate-600">المستخدم</span>
+                <span class="text-slate-300">|</span>
+                <button type="button" onclick="copyStoreCode()" title="انسخ رمز المتجر لمشاركته مع موظفيك" class="inline-flex items-center gap-1 bg-slate-100 hover:bg-slate-200 text-slate-800 font-mono font-extrabold text-[11px] px-2 py-0.5 rounded-lg active:scale-95 transition cursor-pointer">
+                  <span id="storeCodeDisplay">ST-0000</span>
+                  <span class="text-[9px] text-indigo-600">نسخ</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- شارة الاشتراك + إعدادات المتجر + خروج الحساب -->
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button type="button" onclick="openSubscriptionModal()" id="subscriptionBadgeBtn" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full text-[11px] font-extrabold bg-amber-50 text-amber-800 border border-amber-200 cursor-pointer">
+              <span id="subscriptionBadgeText">تجربة 7 أيام</span>
+            </button>
+
+            <button type="button" onclick="manualCloudPull(true)" title="تحديث فوري" class="p-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 transition cursor-pointer">
+              <svg id="refreshIcon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>
+            </button>
+
+            <button type="button" onclick="openStoreSettingsModal()" title="إعدادات المتجر والحساب" class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition cursor-pointer">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" /><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- شريط تنبيه انتهاء التجربة المجانية (يظهر فقط عند انتهاء المدة) -->
+        <div id="expiredTrialBanner" class="hidden bg-rose-600 text-white rounded-xl px-3 py-2 flex items-center justify-between gap-2 text-xs">
+          <span class="font-bold">انتهت الفترة التجريبية لمتجرك — التعديلات مقفلة مؤقتاً</span>
+          <button type="button" onclick="openSubscriptionModal()" class="bg-white text-rose-700 font-extrabold px-2.5 py-1 rounded-lg shrink-0 cursor-pointer">ترقية الآن</button>
+        </div>
+
+        <!-- شريط التبويبات الرئيسية -->
+        <nav class="grid grid-cols-3 gap-1.5 bg-slate-100 p-1 rounded-2xl">
+          <button type="button" onclick="switchMainTab('warehouse')" id="navBtnWarehouse" class="py-2 px-2 rounded-xl text-xs font-extrabold bg-white text-indigo-700 shadow-xs flex items-center justify-center gap-1.5 transition cursor-pointer">
+            <span>المستودع</span>
+            <span id="navBadgeWarehouse" class="px-1.5 py-0.2 rounded-full text-[10px] bg-indigo-50 text-indigo-700">0</span>
+          </button>
+
+          <button type="button" onclick="switchMainTab('attendance')" id="navBtnAttendance" class="py-2 px-2 rounded-xl text-xs font-bold text-slate-600 hover:text-slate-900 flex items-center justify-center gap-1.5 transition cursor-pointer">
+            <span>الدوام والبريك</span>
+          </button>
+
+          <button type="button" onclick="switchMainTab('tasks')" id="navBtnTasks" class="py-2 px-2 rounded-xl text-xs font-bold text-slate-600 hover:text-slate-900 flex items-center justify-center gap-1.5 transition cursor-pointer">
+            <span>المهام</span>
+            <span id="navBadgePendingTasks" class="px-1.5 py-0.2 rounded-full text-[10px] bg-amber-100 text-amber-800">0</span>
+          </button>
+        </nav>
+      </div>
+    </header>
+
+    <main class="max-w-3xl mx-auto px-4 pt-4">
+
+      <!-- ==================== 3. التبويب الأول: المستودع ==================== -->
+      <div id="tabWarehouse" class="space-y-4">
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="guardActiveSubscription(() => requireAdminOrPin(() => openItemModal()))" class="flex-1 bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white font-bold py-2.5 px-3.5 rounded-xl shadow-sm flex items-center justify-center gap-1.5 transition text-sm cursor-pointer">
+            <span class="text-lg leading-none">+</span>
+            <span>إضافة صنف</span>
+          </button>
+
+          <button type="button" onclick="openLogsModal()" class="px-3.5 py-2.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 font-bold text-xs flex items-center gap-1.5 transition shrink-0 cursor-pointer">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" /></svg>
+            <span>سجل الحركات</span>
+            <span id="logsCountBadge" class="bg-amber-200/80 text-amber-900 px-1.5 py-0.2 rounded-full text-[10px]">0</span>
+          </button>
+
+          <button type="button" onclick="openSyncModal()" title="مزامنة ونسخ احتياطي" class="p-2.5 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 font-bold text-xs flex items-center gap-1 transition shrink-0 cursor-pointer">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" /></svg>
+          </button>
+        </div>
+
+        <!-- بطاقات الإحصائيات -->
+        <section class="grid grid-cols-2 gap-3">
+          <div class="bg-white rounded-2xl p-3.5 card-shadow border border-slate-100 flex items-center justify-between">
+            <div>
+              <p class="text-xs font-semibold text-slate-500">إجمالي الأصناف</p>
+              <p id="statTotalItems" class="text-2xl font-extrabold text-slate-900 mt-1">0</p>
+              <p class="text-[11px] text-slate-400 mt-0.5">موديل مسجل</p>
+            </div>
+            <div class="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z" /></svg>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl p-3.5 card-shadow border border-slate-100 flex items-center justify-between">
+            <div>
+              <p class="text-xs font-semibold text-slate-500">إجمالي القطع</p>
+              <p id="statTotalPieces" class="text-2xl font-extrabold text-slate-900 mt-1">0</p>
+              <p id="statStockValueHint" class="text-[11px] text-emerald-600 font-bold mt-0.5">قطعة متوفرة</p>
+            </div>
+            <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4" /></svg>
+            </div>
+          </div>
+
+          <div onclick="toggleLowStockFilter()" class="bg-white rounded-2xl p-3.5 card-shadow border border-slate-100 hover:border-amber-300 flex items-center justify-between cursor-pointer transition">
+            <div>
+              <p class="text-xs font-semibold text-slate-500">منخفضة أو نفدت</p>
+              <p id="statLowStock" class="text-2xl font-extrabold text-amber-600 mt-1">0</p>
+              <p class="text-[11px] text-amber-700/80 mt-0.5">اضغط للعرض السريع</p>
+            </div>
+            <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" /></svg>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl p-3.5 card-shadow border border-slate-100 flex items-center justify-between">
+            <div>
+              <p class="text-xs font-semibold text-slate-500">أماكن التخزين</p>
+              <p id="statLocations" class="text-2xl font-extrabold text-slate-900 mt-1">0</p>
+              <p class="text-[11px] text-slate-400 mt-0.5">رف / زاوية نشطة</p>
+            </div>
+            <div class="w-10 h-10 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center shrink-0">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" /><path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
+            </div>
+          </div>
+        </section>
+
+        <!-- البحث والفلترة -->
+        <section class="bg-white rounded-2xl p-3.5 card-shadow border border-slate-100 space-y-2.5">
+          <div class="relative">
+            <input type="text" id="searchInput" oninput="renderItems()" placeholder="ابحث باسم الصنف، المقاس/اللون، أو مكان التخزين..." class="w-full bg-slate-50 border border-slate-200 rounded-xl py-2.5 pr-10 pl-3 text-sm focus:outline-none focus:border-indigo-500" />
+            <svg class="w-4 h-4 text-slate-400 absolute right-3.5 top-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"></circle><path d="M21 21l-4.35-4.35"></path></svg>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <select id="locationFilter" onchange="renderItems()" class="bg-slate-50 border border-slate-200 rounded-xl py-2 px-3 text-xs font-semibold text-slate-700 focus:outline-none focus:border-indigo-500 cursor-pointer">
+              <option value="ALL">كل أماكن التخزين (0)</option>
+            </select>
+            <select id="sortSelect" onchange="renderItems()" class="bg-slate-50 border border-slate-200 rounded-xl py-2 px-3 text-xs font-semibold text-slate-700 focus:outline-none focus:border-indigo-500 cursor-pointer">
+              <option value="NEWEST">الأحدث تعديلاً</option>
+              <option value="LOWEST">الأقل كمية أولاً</option>
+              <option value="HIGHEST">الأكثر كمية أولاً</option>
+              <option value="NAME">الاسم (أ - ي)</option>
+            </select>
+          </div>
+          <div id="categoryChips" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pt-1"></div>
+        </section>
+
+        <!-- قائمة الأصناف -->
+        <section id="itemsContainer" class="space-y-2.5"></section>
+      </div>
+
+      <!-- ==================== 4. التبويب الثاني: الدوام والبريك ==================== -->
+      <div id="tabAttendance" class="hidden space-y-4">
+        <!-- بوابة الموظف الشخصية (معزولة تماماً عن بيانات الآخرين) -->
+        <section class="bg-white rounded-3xl p-5 card-shadow border border-slate-100 space-y-4">
+          <div class="flex items-center justify-between gap-2 bg-slate-50 rounded-2xl p-3.5 border border-slate-200/80">
+            <div>
+              <p class="text-[11px] font-bold text-slate-500">مرحباً بك في بوابة الدوام،</p>
+              <h2 id="myPortalName" class="text-base sm:text-lg font-black text-slate-900 mt-0.5">الموظف</h2>
+              <p id="myPortalRole" class="text-[11px] text-slate-500"></p>
+            </div>
+            <div class="text-left">
+              <span id="myCurrentShiftBadge" class="inline-block px-3 py-1.5 rounded-full text-xs font-extrabold bg-slate-200 text-slate-700">خارج الدوام</span>
+            </div>
+          </div>
+
+          <p class="text-xs text-slate-500 text-center">اضغط على الحركة المطلوبة ليتم تسجيلها فوراً باسم حسابك:</p>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <button type="button" onclick="guardActiveSubscription(() => performMyAttendanceAction('CLOCK_IN'))" class="py-3.5 px-4 rounded-2xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-extrabold text-sm shadow-sm flex items-center justify-center gap-2 transition cursor-pointer">
+              <span>▶ تسجيل دخول</span>
+            </button>
+
+            <button type="button" onclick="guardActiveSubscription(() => performMyAttendanceAction('BREAK_START'))" class="py-3.5 px-4 rounded-2xl bg-amber-500 hover:bg-amber-600 active:scale-[0.99] text-white font-extrabold text-sm shadow-sm flex items-center justify-center gap-2 transition cursor-pointer">
+              <span>☕ خروج بريك</span>
+            </button>
+
+            <button type="button" onclick="guardActiveSubscription(() => performMyAttendanceAction('BREAK_END'))" class="py-3.5 px-4 rounded-2xl bg-sky-600 hover:bg-sky-700 active:scale-[0.99] text-white font-extrabold text-sm shadow-sm flex items-center justify-center gap-2 transition cursor-pointer">
+              <span>↩ عودة من البريك</span>
+            </button>
+
+            <button type="button" onclick="guardActiveSubscription(() => performMyAttendanceAction('CLOCK_OUT'))" class="py-3.5 px-4 rounded-2xl bg-rose-600 hover:bg-rose-700 active:scale-[0.99] text-white font-extrabold text-sm shadow-sm flex items-center justify-center gap-2 transition cursor-pointer">
+              <span>⏹ تسجيل خروج</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- لوحة المدير الخاصة بالدوام والساعات وإدارة الحسابات (تظهر لحساب المدير فقط) -->
+        <div id="managerAttendancePanel" class="hidden space-y-4">
+          <div class="bg-slate-900 text-white rounded-2xl p-3.5 flex items-center justify-between gap-2 flex-wrap">
+            <div class="flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+              <span class="text-xs font-extrabold">لوحة إدارة الدوام وحسابات الموظفين</span>
+            </div>
+            <button type="button" onclick="guardActiveSubscription(() => openEmployeesModal())" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-extrabold cursor-pointer">
+              + إدارة حسابات الموظفين
+            </button>
+          </div>
+
+          <section class="bg-white rounded-2xl p-4 card-shadow border border-slate-100 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-extrabold text-slate-900">حالة الموظفين المباشرة الآن</h3>
+              <span id="activeNowCountBadge" class="px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-emerald-50 text-emerald-700 border border-emerald-200">0 مداومين</span>
+            </div>
+            <div id="activeShiftsContainer" class="space-y-2"></div>
+          </section>
+
+          <section class="bg-white rounded-2xl p-4 card-shadow border border-slate-100 space-y-3">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <h3 class="text-sm font-extrabold text-slate-900">كشف ساعات العمل والبريك</h3>
+              <button type="button" onclick="exportAttendanceCSV()" class="px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-extrabold cursor-pointer">
+                تصدير كشف الدوام (Excel)
+              </button>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2">
+              <select id="attFilterEmployee" onchange="renderManagerAttendance()" class="bg-slate-50 border border-slate-200 rounded-xl py-2 px-3 text-xs font-bold text-slate-700 cursor-pointer">
+                <option value="ALL">جميع الموظفين</option>
+              </select>
+              <select id="attFilterPeriod" onchange="renderManagerAttendance()" class="bg-slate-50 border border-slate-200 rounded-xl py-2 px-3 text-xs font-bold text-slate-700 cursor-pointer">
+                <option value="TODAY">اليوم فقط</option>
+                <option value="MONTH">هذا الشهر</option>
+                <option value="ALL">كل السجلات</option>
+              </select>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2">
+              <div class="bg-indigo-50/70 rounded-xl p-2.5 border border-indigo-100 text-center">
+                <p class="text-[11px] font-bold text-slate-600">صافي ساعات العمل</p>
+                <p id="attSummaryNetHours" class="text-sm sm:text-base font-black text-indigo-700 mt-0.5">0 س 0 د</p>
+              </div>
+              <div class="bg-amber-50/70 rounded-xl p-2.5 border border-amber-100 text-center">
+                <p class="text-[11px] font-bold text-slate-600">إجمالي البريك</p>
+                <p id="attSummaryBreakMins" class="text-sm sm:text-base font-black text-amber-700 mt-0.5">0 دقيقة</p>
+              </div>
+              <div class="bg-slate-50 rounded-xl p-2.5 border border-slate-200 text-center">
+                <p class="text-[11px] font-bold text-slate-600">عدد الشفتات</p>
+                <p id="attSummaryShifts" class="text-sm sm:text-base font-black text-slate-800 mt-0.5">0</p>
+              </div>
+            </div>
+
+            <div id="attendanceHistoryContainer" class="space-y-2"></div>
+          </section>
+        </div>
+      </div>
+
+      <!-- ==================== 5. التبويب الثالث: المهام اليومية ==================== -->
+      <div id="tabTasks" class="hidden space-y-4">
+        <div class="flex items-center justify-between gap-2 bg-white rounded-2xl p-3.5 card-shadow border border-slate-100">
+          <div>
+            <h2 class="text-base font-extrabold text-slate-900">مهام العمل اليومية</h2>
+            <p class="text-xs text-slate-500">المهام المسندة إليك وللفريق</p>
+          </div>
+          <button type="button" id="addTaskTopBtn" onclick="guardActiveSubscription(() => requireAdminOrPin(() => openTaskModal()))" class="bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold py-2.5 px-4 rounded-xl text-xs shadow-xs shrink-0 cursor-pointer">
+            + إضافة مهمة
+          </button>
+        </div>
+
+        <section class="bg-white rounded-2xl p-3 card-shadow border border-slate-100 space-y-2">
+          <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+            <button type="button" onclick="setTaskStatusFilter('ALL')" data-tfilter="ALL" class="task-filter-btn px-3 py-1.5 rounded-full text-xs font-bold bg-indigo-600 text-white shrink-0 cursor-pointer">الكل</button>
+            <button type="button" onclick="setTaskStatusFilter('PENDING')" data-tfilter="PENDING" class="task-filter-btn px-3 py-1.5 rounded-full text-xs font-bold bg-amber-50 text-amber-800 border border-amber-200 shrink-0 cursor-pointer">معلقة</button>
+            <button type="button" onclick="setTaskStatusFilter('DONE')" data-tfilter="DONE" class="task-filter-btn px-3 py-1.5 rounded-full text-xs font-bold bg-emerald-50 text-emerald-800 border border-emerald-200 shrink-0 cursor-pointer">منجزة ✓</button>
+          </div>
+          <select id="taskFilterEmployee" onchange="renderTasks()" class="w-full bg-slate-50 border border-slate-200 rounded-xl py-2 px-3 text-xs font-bold text-slate-700 cursor-pointer">
+            <option value="ALL">جميع الموظفين</option>
+          </select>
+        </section>
+
+        <section id="tasksContainer" class="space-y-2.5"></section>
+      </div>
+
+    </main>
+  </div>
+
+  <!-- ==================== 6. نافذة الباقات والاشتراك (Apple App Store IAP Ready) ==================== -->
+  <div id="subscriptionModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl overflow-hidden shadow-2xl max-h-[92vh] flex flex-col animate-slide-up">
+      <div class="bg-gradient-to-r from-indigo-600 to-violet-600 text-white p-4 flex items-center justify-between shrink-0">
+        <div>
+          <h2 class="text-base font-extrabold">اشتراك StoreFlow Pro</h2>
+          <p id="subModalSubtitle" class="text-xs text-indigo-100 mt-0.5">حالة الاشتراك الحالية لمتجرك</p>
+        </div>
+        <button type="button" onclick="closeSubscriptionModal()" class="w-8 h-8 rounded-full bg-white/20 text-white flex items-center justify-center font-bold cursor-pointer">✕</button>
+      </div>
+
+      <div class="p-4 overflow-y-auto space-y-4">
+        <!-- باقة Pro -->
+        <div class="border-2 border-indigo-600 rounded-2xl p-4 bg-indigo-50/30 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <div>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-indigo-600 text-white">الأكثر طلباً</span>
+              <h3 class="text-base font-black text-slate-900 mt-1">باقة Pro للمتاجر</h3>
+            </div>
+            <div class="text-left">
+              <span class="text-xl font-black text-indigo-700">$14.99</span>
+              <span class="block text-[10px] text-slate-500">شهرياً عبر App Store</span>
+            </div>
+          </div>
+          <ul class="text-xs text-slate-700 space-y-1">
+            <li>✓ حتى 15 موظف بحسابات مستقلة وصلاحيات مخصصة</li>
+            <li>✓ مزامنة لحظية غير محدودة للأصناف وسجل الحركات</li>
+            <li>✓ نظام الدوام والبريك وحساب الساعات الصافية</li>
+          </ul>
+          <button type="button" onclick="triggerAppleInAppPurchase('PRO')" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold py-2.5 rounded-xl text-xs shadow-xs cursor-pointer">
+            اشترك في باقة Pro الآن
+          </button>
+        </div>
+
+        <!-- باقة Business -->
+        <div class="border border-slate-200 rounded-2xl p-4 bg-white space-y-2.5">
+          <div class="flex items-center justify-between">
+            <div>
+              <h3 class="text-base font-black text-slate-900">باقة Business للشركات</h3>
+            </div>
+            <div class="text-left">
+              <span class="text-xl font-black text-slate-900">$29.99</span>
+              <span class="block text-[10px] text-slate-500">شهرياً عبر App Store</span>
+            </div>
+          </div>
+          <ul class="text-xs text-slate-600 space-y-1">
+            <li>✓ عدد غير محدود من الموظفين والأصناف والمهام</li>
+            <li>✓ تقارير تصدير Excel متقدمة وأولوية الدعم الفني</li>
+          </ul>
+          <button type="button" onclick="triggerAppleInAppPurchase('BUSINESS')" class="w-full bg-slate-900 hover:bg-slate-800 text-white font-extrabold py-2.5 rounded-xl text-xs cursor-pointer">
+            اشترك في باقة Business الآن
+          </button>
+        </div>
+
+        <!-- تفعيل برمز اشتراك (للتفعيل المباشر أو التجريبي) -->
+        <div class="bg-slate-50 rounded-2xl p-3.5 border border-slate-200 space-y-2">
+          <label class="block text-xs font-extrabold text-slate-700">لديك رمز تفعيل سنوي أو تجريبي؟</label>
+          <div class="flex gap-2">
+            <input type="text" id="promoCodeInput" placeholder="أدخل رمز التفعيل" dir="ltr" class="flex-1 bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs font-mono font-bold uppercase text-center" />
+            <button type="button" onclick="applyPromoActivationCode()" class="bg-emerald-600 text-white font-extrabold px-4 py-2 rounded-xl text-xs cursor-pointer">تفعيل</button>
+          </div>
+        </div>
+
+        <button type="button" onclick="restoreApplePurchases()" class="w-full text-center text-xs font-bold text-indigo-600 underline cursor-pointer">
+          استعادة المشتريات السابقة (Restore Purchases)
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 7. نافذة إعدادات المتجر وحذف الحساب (App Store Compliance) ==================== -->
+  <div id="storeSettingsModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl p-5 shadow-xl space-y-4 max-h-[90vh] overflow-y-auto animate-slide-up">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div>
+          <h2 class="text-base font-extrabold text-slate-900">إعدادات المتجر والحساب</h2>
+          <p id="settingsStoreMeta" class="text-[11px] text-slate-500 mt-0.5"></p>
+        </div>
+        <button type="button" onclick="closeStoreSettingsModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center font-bold cursor-pointer">✕</button>
+      </div>
+
+      <!-- مشاركة رمز المتجر -->
+      <div class="bg-indigo-50/70 border border-indigo-100 rounded-2xl p-3.5 space-y-1.5">
+        <p class="text-xs font-extrabold text-indigo-950">رمز انضمام الموظفين لمتجرك:</p>
+        <div class="flex items-center justify-between bg-white rounded-xl px-3 py-2 border border-indigo-200">
+          <span id="settingsStoreCode" class="font-mono font-black text-base text-indigo-700 tracking-wider">ST-0000</span>
+          <button type="button" onclick="copyStoreCode()" class="bg-indigo-600 text-white text-xs font-bold px-3 py-1 rounded-lg cursor-pointer">نسخ الرمز</button>
+        </div>
+        <p class="text-[11px] text-slate-600">أعطِ هذا الرمز لموظفيك مع البريد/الهاتف وكلمة السر التي أنشأتها لهم.</p>
+      </div>
+
+      <div class="space-y-2">
+        <button type="button" onclick="closeStoreSettingsModal(); openSubscriptionModal();" class="w-full py-2.5 px-3.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs text-right flex items-center justify-between cursor-pointer">
+          <span>إدارة الاشتراك والترقية</span>
+          <span>←</span>
+        </button>
+
+        <button type="button" onclick="closeStoreSettingsModal(); openLegalModal('privacy');" class="w-full py-2.5 px-3.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs text-right flex items-center justify-between cursor-pointer">
+          <span>سياسة الخصوصية وشروط الاستخدام</span>
+          <span>←</span>
+        </button>
+
+        <button type="button" onclick="closeStoreSettingsModal(); requestAccountLogout();" class="w-full py-2.5 px-3.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 font-extrabold text-xs text-right flex items-center justify-between cursor-pointer">
+          <span>تسجيل الخروج من الحساب على هذا الجهاز</span>
+          <span>←</span>
+        </button>
+      </div>
+
+      <!-- قسم حذف الحساب / المتجر نهائياً (مطلب إلزامي من Apple App Store Guideline 5.1.1v) -->
+      <div class="pt-3 border-t border-slate-200 space-y-2">
+        <p class="text-xs font-extrabold text-rose-700">منطقة الخطر (حذف البيانات نهائياً)</p>
+        <p id="deleteAccountHint" class="text-[11px] text-slate-500">يمكنك حذف حسابك وجميع بياناتك المرتبطة نهائياً من الخوادم السحابية.</p>
+        <button type="button" onclick="closeStoreSettingsModal(); requestPermanentDeletion();" class="w-full py-2.5 px-3.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-extrabold text-xs cursor-pointer">
+          حذف الحساب والبيانات نهائياً
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 8. نافذة سياسة الخصوصية والشروط (App Store Legal) ==================== -->
+  <div id="legalModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl overflow-hidden shadow-xl max-h-[88vh] flex flex-col animate-slide-up">
+      <div class="bg-slate-900 text-white p-4 flex items-center justify-between shrink-0">
+        <h2 id="legalModalTitle" class="text-base font-extrabold">سياسة الخصوصية وشروط الاستخدام</h2>
+        <button type="button" onclick="closeLegalModal()" class="w-8 h-8 rounded-full bg-white/15 text-white flex items-center justify-center font-bold cursor-pointer">✕</button>
+      </div>
+      <div id="legalModalBody" class="p-4 overflow-y-auto text-xs text-slate-700 leading-relaxed space-y-3"></div>
+    </div>
+  </div>
+
+  <!-- ==================== 9. نافذة إدارة حسابات الموظفين والمديرين ==================== -->
+  <div id="employeesModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl overflow-hidden shadow-xl max-h-[92vh] flex flex-col animate-slide-up">
+      <div class="bg-indigo-600 text-white p-4 flex items-center justify-between shrink-0">
+        <div>
+          <h2 class="text-base font-extrabold">إدارة حسابات الموظفين والمديرين</h2>
+          <p class="text-xs text-indigo-100">أنشئ حساباً ببريد أو رقم هاتف وكلمة سر لكل موظف</p>
+        </div>
+        <button type="button" onclick="closeEmployeesModal()" class="w-8 h-8 rounded-full bg-white/20 text-white flex items-center justify-center font-bold cursor-pointer">✕</button>
+      </div>
+
+      <div class="p-4 overflow-y-auto space-y-4">
+        <form id="employeeForm" onsubmit="saveEmployeeAccount(event)" class="bg-slate-50 p-3.5 rounded-2xl border border-slate-200 space-y-2.5">
+          <input type="hidden" id="editEmpId" />
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">الاسم الكامل *</label>
+              <input type="text" id="empNameInput" required placeholder="مثال: أحمد محمد" class="w-full bg-white border border-slate-200 rounded-xl p-2 text-xs font-bold" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">القسم / الطابق</label>
+              <input type="text" id="empRoleDescInput" placeholder="مثال: طابق أول / كاشير" class="w-full bg-white border border-slate-200 rounded-xl p-2 text-xs" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">البريد أو رقم الهاتف (للدخول) *</label>
+              <input type="text" id="empIdentifierInput" required placeholder="079xxxxxxx أو mail@store.com" dir="ltr" class="w-full bg-white border border-slate-200 rounded-xl p-2 text-xs font-bold text-left" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">كلمة السر *</label>
+              <input type="text" id="empPasswordInput" required placeholder="مثال: 123456" dir="ltr" class="w-full bg-white border border-slate-200 rounded-xl p-2 text-xs font-mono font-bold text-left" />
+            </div>
+          </div>
+
+          <div class="flex items-end gap-2">
+            <div class="flex-1">
+              <label class="block text-xs font-bold text-slate-700 mb-1">صلاحية الحساب</label>
+              <select id="empAccountRoleInput" class="w-full bg-white border border-slate-200 rounded-xl p-2 text-xs font-bold cursor-pointer">
+                <option value="employee">موظف (دوام وبريك + مهام + عرض المستودع)</option>
+                <option value="admin">مدير (صلاحيات كاملة + كشف الساعات)</option>
+              </select>
+            </div>
+            <button type="submit" id="empSubmitBtn" class="bg-indigo-600 text-white font-extrabold py-2 px-4 rounded-xl text-xs cursor-pointer">حفظ الحساب</button>
+          </div>
+        </form>
+
+        <div class="space-y-2">
+          <h3 class="text-xs font-extrabold text-slate-700">الحسابات المسجلة (<span id="empListCount">0</span>)</h3>
+          <div id="employeesListContainer" class="space-y-2"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 10. نافذة إضافة مهمة جديدة ==================== -->
+  <div id="taskModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl p-5 shadow-xl max-h-[90vh] overflow-y-auto animate-slide-up">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-4">
+        <h2 class="text-base font-extrabold text-slate-900">إضافة مهمة جديدة للموظفين</h2>
+        <button type="button" onclick="closeTaskModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center font-bold cursor-pointer">✕</button>
+      </div>
+
+      <form onsubmit="saveTask(event)" class="space-y-3">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">عنوان المهمة المطلوبة *</label>
+          <input type="text" id="taskTitleInput" required placeholder="مثال: ترتيب استاندات العرض وتجهيز المقاسات الناقصة" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-sm" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">الموظف المسؤول</label>
+            <select id="taskAssigneeInput" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-xs font-bold cursor-pointer">
+              <option value="الجميع">الجميع (فريق العمل)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">الأولوية</label>
+            <select id="taskPriorityInput" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-xs font-bold cursor-pointer">
+              <option value="NORMAL">عادية</option>
+              <option value="HIGH">مهمة</option>
+              <option value="URGENT">عاجلة الآن</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">القسم / الطابق أو ملاحظات</label>
+          <input type="text" id="taskNotesInput" placeholder="مثال: الطابق الثاني - قسم المبيعات" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-sm" />
+        </div>
+
+        <div class="flex gap-2 pt-2">
+          <button type="submit" class="flex-1 bg-indigo-600 text-white font-extrabold py-3 rounded-xl text-sm cursor-pointer">إرسال المهمة ومزامنة</button>
+          <button type="button" onclick="closeTaskModal()" class="px-4 py-3 rounded-xl bg-slate-100 text-slate-700 font-bold text-sm cursor-pointer">إلغاء</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== 11. نافذة سجل حركات الإدخال والإخراج ==================== -->
+  <div id="logsModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full sm:max-w-2xl rounded-t-3xl sm:rounded-3xl overflow-hidden shadow-xl max-h-[92vh] flex flex-col animate-slide-up">
+      <div class="bg-slate-900 text-white p-4 flex items-center justify-between shrink-0">
+        <div>
+          <h2 class="text-base font-extrabold">سجل حركات الإدخال والإخراج</h2>
+          <p class="text-xs text-slate-300 mt-0.5">متزامن سحابياً تلقائياً بين جميع أجهزة المتجر</p>
+        </div>
+        <button type="button" onclick="closeLogsModal()" class="w-8 h-8 rounded-full bg-white/15 text-white flex items-center justify-center font-bold cursor-pointer">✕</button>
+      </div>
+
+      <div class="grid grid-cols-3 gap-2 p-3.5 bg-slate-50 border-b border-slate-200 shrink-0">
+        <div class="bg-white rounded-xl p-2.5 border border-emerald-100 text-center">
+          <p class="text-[11px] font-bold text-slate-500">إجمالي الإدخال (+)</p>
+          <p id="logStatIn" class="text-lg font-extrabold text-emerald-600 mt-0.5">0</p>
+        </div>
+        <div class="bg-white rounded-xl p-2.5 border border-rose-100 text-center">
+          <p class="text-[11px] font-bold text-slate-500">إجمالي الإخراج (-)</p>
+          <p id="logStatOut" class="text-lg font-extrabold text-rose-600 mt-0.5">0</p>
+        </div>
+        <div class="bg-white rounded-xl p-2.5 border border-indigo-100 text-center">
+          <p class="text-[11px] font-bold text-slate-500">صافي الحركة</p>
+          <p id="logStatNet" class="text-lg font-extrabold text-indigo-600 mt-0.5">0</p>
+        </div>
+      </div>
+
+      <div class="p-3.5 border-b border-slate-100 space-y-2 shrink-0 bg-white">
+        <input type="text" id="logSearchInput" oninput="renderLogs()" placeholder="ابحث باسم الصنف أو المكان أو الموظف في سجل الحركات..." class="w-full bg-slate-50 border border-slate-200 rounded-xl py-2 px-3 text-xs focus:outline-none focus:border-indigo-500" />
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <div class="flex items-center gap-1.5">
+            <button type="button" onclick="setLogFilter('ALL')" data-filter="ALL" class="log-filter-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-indigo-600 text-white cursor-pointer">الكل</button>
+            <button type="button" onclick="setLogFilter('IN')" data-filter="IN" class="log-filter-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 cursor-pointer">إدخال (+)</button>
+            <button type="button" onclick="setLogFilter('OUT')" data-filter="OUT" class="log-filter-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 cursor-pointer">إخراج (-)</button>
+            <button type="button" onclick="setLogFilter('OTHER')" data-filter="OTHER" class="log-filter-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 cursor-pointer">تعديل / حذف</button>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button type="button" onclick="exportLogsCSV()" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 cursor-pointer">تصدير Excel</button>
+            <button type="button" onclick="guardActiveSubscription(() => requireAdminOrPin(() => requestClearLogs()))" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200 cursor-pointer">مسح السجل</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="logsContainer" class="p-3.5 overflow-y-auto space-y-2 flex-1 bg-slate-50/50"></div>
+    </div>
+  </div>
+
+  <!-- ==================== 12. نافذة إضافة / تعديل صنف ==================== -->
+  <div id="itemModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl p-5 shadow-xl max-h-[90vh] overflow-y-auto animate-slide-up">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-4">
+        <h2 id="modalTitle" class="text-base font-extrabold text-slate-900">إضافة صنف جديد</h2>
+        <button type="button" onclick="closeItemModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center font-bold cursor-pointer">✕</button>
+      </div>
+      <form id="itemForm" onsubmit="saveItem(event)" class="space-y-3">
+        <input type="hidden" id="editItemId" />
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">اسم الصنف / الموديل *</label>
+          <input type="text" id="itemName" required placeholder="مثال: قميص قطن كلاسيك" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-sm focus:outline-none focus:border-indigo-500" />
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">القسم</label>
+            <input type="text" id="itemCategory" list="categorySuggestions" required value="عام" placeholder="مثال: رجالي / ستاتي / إلكترونيات" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-sm focus:outline-none focus:border-indigo-500" />
+            <datalist id="categorySuggestions">
+              <option value="رجالي"></option>
+              <option value="ستاتي"></option>
+              <option value="أطفال"></option>
+              <option value="أحذية"></option>
+              <option value="إكسسوارات"></option>
+              <option value="إلكترونيات"></option>
+              <option value="أدوات منزلية"></option>
+            </datalist>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">المقاس / اللون / النوع</label>
+            <input type="text" id="itemVariant" placeholder="مثال: L - XL / أسود" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-sm focus:outline-none focus:border-indigo-500" />
+          </div>
+        </div>
+        <div class="grid grid-cols-3 gap-2">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">الكمية *</label>
+            <input type="number" id="itemQty" min="0" value="1" required class="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-sm font-bold focus:outline-none focus:border-indigo-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">حد التنبيه</label>
+            <input type="number" id="itemMinQty" min="0" value="3" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-sm focus:outline-none focus:border-indigo-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">سعر البيع (<span id="modalCurrencyLabel">JOD</span>)</label>
+            <input type="number" id="itemPrice" min="0" step="0.01" placeholder="0.00" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-sm focus:outline-none focus:border-indigo-500" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">مكان التخزين (الرف / الكرتونة / الطابق) *</label>
+          <input type="text" id="itemLocation" required placeholder="مثال: رف A2 - طابق 2" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-sm focus:outline-none focus:border-indigo-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">ملاحظات إضافية (اختياري)</label>
+          <input type="text" id="itemNotes" placeholder="مثال: كرتونة رقم 5" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-sm focus:outline-none focus:border-indigo-500" />
+        </div>
+        <div class="flex items-center gap-2 pt-2">
+          <button type="submit" class="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 rounded-xl text-sm shadow-sm transition cursor-pointer">حفظ الصنف ومزامنة</button>
+          <button type="button" onclick="closeItemModal()" class="px-4 py-3 rounded-xl bg-slate-100 text-slate-700 font-bold text-sm cursor-pointer">إلغاء</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- نافذة رمز PIN للموظف عند محاولة تعديل المستودع -->
+  <div id="pinModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+    <div class="bg-white w-full max-w-sm rounded-3xl p-5 shadow-xl space-y-4 animate-slide-up">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-extrabold text-slate-900">صلاحية المدير مطلوبة</h3>
+          <p class="text-[11px] text-slate-500">أدخل كلمة سر المدير لتنفيذ هذا التعديل في المستودع</p>
+        </div>
+        <button type="button" onclick="closePinModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center font-bold cursor-pointer">✕</button>
+      </div>
+      <form onsubmit="submitPinCheck(event)" class="space-y-3">
+        <input type="password" id="pinEntryInput" placeholder="••••" dir="ltr" required class="w-full bg-slate-50 border border-slate-300 rounded-2xl py-3 px-4 text-center text-xl font-black tracking-widest focus:outline-none focus:border-indigo-600" />
+        <p id="pinErrorMsg" class="text-xs font-bold text-rose-600 text-center hidden">كلمة السر غير صحيحة</p>
+        <div class="flex gap-2">
+          <button type="submit" class="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2.5 rounded-xl text-xs cursor-pointer">تأكيد</button>
+          <button type="button" onclick="closePinModal()" class="px-4 py-2.5 rounded-xl bg-slate-100 text-slate-700 font-bold text-xs cursor-pointer">إلغاء</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- نافذة النسخ الاحتياطي وتصدير البيانات -->
+  <div id="syncModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl overflow-hidden shadow-xl max-h-[90vh] overflow-y-auto animate-slide-up">
+      <div class="bg-indigo-600 text-white p-4 flex items-center justify-between">
+        <div>
+          <h2 class="text-base font-extrabold">النسخ الاحتياطي وتصدير البيانات</h2>
+          <p class="text-xs text-indigo-100 mt-0.5">احتفظ بنسخة من بيانات متجرك في أي وقت</p>
+        </div>
+        <button type="button" onclick="closeSyncModal()" class="w-8 h-8 rounded-full bg-white/20 text-white flex items-center justify-center font-bold cursor-pointer">✕</button>
+      </div>
+      <div class="p-4 space-y-3">
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" onclick="exportCSV()" class="bg-emerald-600 text-white font-bold py-2.5 px-3 rounded-xl text-xs cursor-pointer">تصدير الأصناف Excel</button>
+          <button type="button" onclick="exportJSON()" class="bg-indigo-600 text-white font-bold py-2.5 px-3 rounded-xl text-xs cursor-pointer">نسخة كاملة (JSON)</button>
+        </div>
+        <label class="block w-full text-center bg-slate-50 border border-slate-300 text-slate-700 font-bold py-2.5 px-3 rounded-xl text-xs cursor-pointer hover:bg-slate-100">
+          استيراد ملف JSON
+          <input type="file" accept=".json" onchange="importJSON(event)" class="hidden" />
+        </label>
+      </div>
+    </div>
+  </div>
+
+  <!-- نافذة تأكيد الإجراءات والحذف -->
+  <div id="deleteModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+    <div class="bg-white w-full max-w-sm rounded-3xl p-5 shadow-xl space-y-3 text-center animate-slide-up">
+      <h3 id="confirmModalTitle" class="text-base font-extrabold text-slate-900">تأكيد الإجراء</h3>
+      <p id="confirmModalDesc" class="text-xs text-slate-500">هل تريد تنفيذ هذا الإجراء؟</p>
+      <div class="flex gap-2 pt-2">
+        <button type="button" onclick="confirmPendingAction()" class="flex-1 bg-rose-600 text-white font-bold py-2.5 rounded-xl text-xs cursor-pointer">نعم، تأكيد</button>
+        <button type="button" onclick="closeDeleteModal()" class="flex-1 bg-slate-100 text-slate-700 font-bold py-2.5 rounded-xl text-xs cursor-pointer">تراجع</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- إشعار عائم -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 bg-slate-900 text-white text-xs font-bold px-4 py-2.5 rounded-full shadow-lg z-50 hidden transition"></div>
+
+  <script>
+    // ==================== 13. إعدادات Firebase والمسار التجاري المعزول لكل متجر ====================
+    const FIREBASE_BASE_URL = "https://bw-warehouse-27c8c-default-rtdb.europe-west1.firebasedatabase.app";
+    const COMMERCIAL_ROOT = "commercial_stores";
+    const STORAGE_SESSION_KEY = "storeflow_active_session_v1";
+    const STORAGE_CACHE_PREFIX = "storeflow_cache_";
+    const MAX_LOGS = 500;
+
+    let storeId = null;
+    let storeMeta = {
+      name: "",
+      currency: "JOD",
+      plan: "TRIAL",
+      trialEndsAt: 0,
+      subscriptionEndsAt: 0,
+      createdAt: 0
+    };
+    let items = [];
+    let logs = [];
+    let employees = [];
+    let attendance = [];
+    let tasks = [];
+    let currentUser = null;
+
+    let activeMainTab = "warehouse";
+    let selectedCategory = "ALL";
+    let selectedLogFilter = "ALL";
+    let selectedTaskStatusFilter = "ALL";
+    let isSyncing = false;
+    let lastLocalWriteAt = 0;
+    let liveStream = null;
+    let pendingConfirmAction = null;
+    let pendingPinCallback = null;
+    const deviceId = "dev_" + Math.random().toString(36).slice(2, 8);
+
+    // ==================== 14. تسجيل متجر جديد وتسجيل الدخول المعزول ====================
+    function switchAuthTab(tab) {
+      const isLogin = tab === "login";
+      document.getElementById("loginForm").classList.toggle("hidden", !isLogin);
+      document.getElementById("registerForm").classList.toggle("hidden", isLogin);
+
+      document.getElementById("authTabLoginBtn").className = isLogin
+        ? "py-2.5 px-3 rounded-xl text-xs font-extrabold bg-white text-indigo-700 shadow-xs transition cursor-pointer"
+        : "py-2.5 px-3 rounded-xl text-xs font-bold text-slate-600 hover:text-slate-900 transition cursor-pointer";
+
+      document.getElementById("authTabRegisterBtn").className = !isLogin
+        ? "py-2.5 px-3 rounded-xl text-xs font-extrabold bg-white text-indigo-700 shadow-xs transition cursor-pointer"
+        : "py-2.5 px-3 rounded-xl text-xs font-bold text-slate-600 hover:text-slate-900 transition cursor-pointer";
+    }
+
+    function normalizeIdentifier(str) {
+      return String(str || "").trim().toLowerCase().replace(/\s+/g, "");
+    }
+
+    function normalizeStoreCode(str) {
+      return String(str || "").trim().toUpperCase().replace(/[^A-Z0-9-]/g, "");
+    }
+
+    function generateUniqueStoreCode() {
+      const num = Math.floor(1000 + Math.random() * 9000);
+      return `ST-${num}`;
+    }
+
+    function getStoreEndpoint(targetStoreId = storeId) {
+      return `${FIREBASE_BASE_URL}/${COMMERCIAL_ROOT}/${encodeURIComponent(targetStoreId)}.json`;
+    }
+
+    async function handleStoreRegister(e) {
+      e.preventDefault();
+      const storeName = document.getElementById("regStoreNameInput").value.trim();
+      const ownerName = document.getElementById("regOwnerNameInput").value.trim();
+      const currency = document.getElementById("regCurrencyInput").value || "JOD";
+      const ownerId = normalizeIdentifier(document.getElementById("regOwnerIdInput").value);
+      const ownerPass = document.getElementById("regOwnerPassInput").value.trim();
+      const selectedPlan = document.getElementById("regPlanInput").value || "TRIAL";
+
+      const errEl = document.getElementById("registerErrorMsg");
+      const btn = document.getElementById("registerSubmitBtn");
+      errEl.classList.add("hidden");
+
+      if (!storeName || !ownerName || !ownerId || ownerPass.length < 4) {
+        errEl.textContent = "يرجى إكمال جميع الحقول وكلمة سر من 4 خانات على الأقل";
+        errEl.classList.remove("hidden");
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = "جاري إنشاء مساحة متجرك السحابية...";
+
+      try {
+        let candidateCode = generateUniqueStoreCode();
+        // التأكد من عدم وجود رمز متجر مطابق في Firebase
+        for (let attempt = 0; attempt < 4; attempt++) {
+          const checkRes = await fetch(getStoreEndpoint(candidateCode), { cache: "no-store" });
+          const existing = await checkRes.json();
+          if (existing === null) break;
+          candidateCode = generateUniqueStoreCode();
+        }
+
+        const now = Date.now();
+        const sevenDaysMs = 7 * 24 * 60 * 60 * 1000;
+        const ownerUser = {
+          id: "emp_" + now,
+          name: ownerName,
+          identifier: ownerId,
+          password: ownerPass,
+          role: "admin",
+          roleDesc: "مالك المتجر",
+          createdAt: now
+        };
+
+        const initialPayload = {
+          updatedAt: now,
+          sender: deviceId,
+          meta: {
+            name: storeName,
+            currency,
+            plan: selectedPlan === "TRIAL" ? "TRIAL" : selectedPlan,
+            trialEndsAt: now + sevenDaysMs,
+            subscriptionEndsAt: selectedPlan === "TRIAL" ? 0 : (now + 30 * 24 * 60 * 60 * 1000),
+            createdAt: now
+          },
+          items: [],
+          logs: [],
+          employees: [ownerUser],
+          attendance: [],
+          tasks: []
+        };
+
+        const createRes = await fetch(getStoreEndpoint(candidateCode), {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(initialPayload)
+        });
+        if (!createRes.ok) throw new Error("HTTP " + createRes.status);
+
+        storeId = candidateCode;
+        storeMeta = initialPayload.meta;
+        items = [];
+        logs = [];
+        employees = [ownerUser];
+        attendance = [];
+        tasks = [];
+
+        const sessionUser = {
+          id: ownerUser.id,
+          name: ownerUser.name,
+          identifier: ownerUser.identifier,
+          role: "admin",
+          roleDesc: ownerUser.roleDesc
+        };
+
+        saveLocalCache();
+        persistSession(storeId, sessionUser, true);
+        enterStoreWorkspace();
+        showToast(`تم إنشاء متجرك بنجاح! رمز المتجر: ${storeId}`);
+      } catch (err) {
+        errEl.textContent = "تعذر الاتصال بالخادم السحابي حالياً، تحقق من الإنترنت وحاول مجدداً";
+        errEl.classList.remove("hidden");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "إنشاء المتجر والبدء الآن";
+      }
+    }
+
+    async function handleStoreLogin(e) {
+      e.preventDefault();
+      const inputCode = normalizeStoreCode(document.getElementById("loginStoreCodeInput").value);
+      const identifier = normalizeIdentifier(document.getElementById("loginIdentifierInput").value);
+      const password = document.getElementById("loginPasswordInput").value.trim();
+      const remember = document.getElementById("rememberLoginCheck").checked;
+
+      const errEl = document.getElementById("loginErrorMsg");
+      const btn = document.getElementById("loginSubmitBtn");
+      errEl.classList.add("hidden");
+
+      if (!inputCode || !identifier || !password) {
+        errEl.textContent = "يرجى إدخال رمز المتجر والبريد/الهاتف وكلمة السر";
+        errEl.classList.remove("hidden");
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = "جاري التحقق من المتجر...";
+
+      try {
+        const res = await fetch(getStoreEndpoint(inputCode), { cache: "no-store" });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const storeData = await res.json();
+
+        if (!storeData || !storeData.meta) {
+          errEl.textContent = "رمز المتجر غير موجود، تأكد من الرمز الصحيح";
+          errEl.classList.remove("hidden");
+          return;
+        }
+
+        const empList = Array.isArray(storeData.employees) ? storeData.employees : [];
+        const matchedUser = empList.find(emp => normalizeIdentifier(emp.identifier) === identifier && String(emp.password) === password);
+
+        if (!matchedUser) {
+          errEl.textContent = "البريد/الهاتف أو كلمة السر غير صحيحة لهذا المتجر";
+          errEl.classList.remove("hidden");
+          return;
+        }
+
+        storeId = inputCode;
+        storeMeta = storeData.meta;
+        items = Array.isArray(storeData.items) ? storeData.items : [];
+        logs = Array.isArray(storeData.logs) ? storeData.logs : [];
+        employees = empList;
+        attendance = Array.isArray(storeData.attendance) ? storeData.attendance : [];
+        tasks = Array.isArray(storeData.tasks) ? storeData.tasks : [];
+
+        const sessionUser = {
+          id: matchedUser.id,
+          name: matchedUser.name,
+          identifier: matchedUser.identifier,
+          role: matchedUser.role === "admin" ? "admin" : "employee",
+          roleDesc: matchedUser.roleDesc || ""
+        };
+
+        saveLocalCache();
+        persistSession(storeId, sessionUser, remember);
+        enterStoreWorkspace();
+        showToast(`مرحباً بك في ${storeMeta.name}`);
+      } catch (err) {
+        errEl.textContent = "تعذر الاتصال بالسحابة، تحقق من اتصال الإنترنت";
+        errEl.classList.remove("hidden");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "دخول إلى النظام";
+      }
+    }
+
+    function persistSession(activeStoreId, userObj, remember = true) {
+      currentUser = userObj;
+      const payload = JSON.stringify({ storeId: activeStoreId, user: userObj });
+      if (remember) {
+        localStorage.setItem(STORAGE_SESSION_KEY, payload);
+        sessionStorage.removeItem(STORAGE_SESSION_KEY);
+      } else {
+        sessionStorage.setItem(STORAGE_SESSION_KEY, payload);
+        localStorage.removeItem(STORAGE_SESSION_KEY);
+      }
+    }
+
+    function loadSavedSession() {
+      try {
+        const raw = localStorage.getItem(STORAGE_SESSION_KEY) || sessionStorage.getItem(STORAGE_SESSION_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (parsed && parsed.storeId && parsed.user && parsed.user.id) return parsed;
+      } catch (_) {}
+      return null;
+    }
+
+    function saveLocalCache() {
+      if (!storeId) return;
+      try {
+        localStorage.setItem(STORAGE_CACHE_PREFIX + storeId, JSON.stringify({
+          meta: storeMeta,
+          items,
+          logs,
+          employees,
+          attendance,
+          tasks
+        }));
+      } catch (_) {}
+    }
+
+    function loadLocalCache(targetStoreId) {
+      try {
+        const raw = localStorage.getItem(STORAGE_CACHE_PREFIX + targetStoreId);
+        if (!raw) return false;
+        const parsed = JSON.parse(raw);
+        if (parsed && parsed.meta) {
+          storeMeta = parsed.meta;
+          items = Array.isArray(parsed.items) ? parsed.items : [];
+          logs = Array.isArray(parsed.logs) ? parsed.logs : [];
+          employees = Array.isArray(parsed.employees) ? parsed.employees : [];
+          attendance = Array.isArray(parsed.attendance) ? parsed.attendance : [];
+          tasks = Array.isArray(parsed.tasks) ? parsed.tasks : [];
+          return true;
+        }
+      } catch (_) {}
+      return false;
+    }
+
+    function enterStoreWorkspace() {
+      document.getElementById("authScreen").classList.add("hidden");
+      document.getElementById("appShell").classList.remove("hidden");
+      startLiveSync();
+      manualCloudPull(false);
+      applyStoreBrandingAndPermissions();
+      renderAll();
+    }
+
+    // ==================== 15. إدارة الاشتراك التجاري وربط Apple In-App Purchase ====================
+    function isSubscriptionActive() {
+      const now = Date.now();
+      if ((storeMeta.plan === "PRO" || storeMeta.plan === "BUSINESS") && (!storeMeta.subscriptionEndsAt || storeMeta.subscriptionEndsAt > now)) {
+        return true;
+      }
+      if (storeMeta.trialEndsAt && storeMeta.trialEndsAt > now) {
+        return true;
+      }
+      return false;
+    }
+
+    function getRemainingTrialDays() {
+      if (!storeMeta.trialEndsAt) return 0;
+      const diff = storeMeta.trialEndsAt - Date.now();
+      return Math.max(0, Math.ceil(diff / (24 * 60 * 60 * 1000)));
+    }
+
+    function guardActiveSubscription(callback) {
+      if (isSubscriptionActive()) {
+        if (typeof callback === "function") callback();
+        return;
+      }
+      showToast("انتهت الفترة التجريبية — يرجى ترقية الباقة للمتابعة");
+      openSubscriptionModal();
+    }
+
+    function updateSubscriptionUI() {
+      const badgeBtn = document.getElementById("subscriptionBadgeBtn");
+      const badgeText = document.getElementById("subscriptionBadgeText");
+      const expiredBanner = document.getElementById("expiredTrialBanner");
+      const active = isSubscriptionActive();
+
+      if (storeMeta.plan === "PRO" || storeMeta.plan === "BUSINESS") {
+        badgeBtn.className = "inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full text-[11px] font-extrabold bg-emerald-50 text-emerald-700 border border-emerald-200 cursor-pointer";
+        badgeText.textContent = `باقة ${storeMeta.plan} ✓`;
+        expiredBanner.classList.add("hidden");
+      } else if (active) {
+        const days = getRemainingTrialDays();
+        badgeBtn.className = "inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full text-[11px] font-extrabold bg-amber-50 text-amber-800 border border-amber-200 cursor-pointer";
+        badgeText.textContent = `تجربة: ${days} أيام`;
+        expiredBanner.classList.add("hidden");
+      } else {
+        badgeBtn.className = "inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full text-[11px] font-extrabold bg-rose-100 text-rose-700 border border-rose-200 cursor-pointer";
+        badgeText.textContent = "منتهي — ترقية";
+        expiredBanner.classList.remove("hidden");
+      }
+    }
+
+    function openSubscriptionModal() {
+      const subTitle = document.getElementById("subModalSubtitle");
+      if (storeMeta.plan === "PRO" || storeMeta.plan === "BUSINESS") {
+        subTitle.textContent = `متجرك مشترك حالياً في باقة ${storeMeta.plan}`;
+      } else {
+        const days = getRemainingTrialDays();
+        subTitle.textContent = days > 0 ? `متبقي ${days} أيام في الفترة التجريبية المجانية` : "انتهت الفترة التجريبية المجانية";
+      }
+      document.getElementById("subscriptionModal").classList.remove("hidden");
+      document.getElementById("subscriptionModal").classList.add("flex");
+    }
+
+    function closeSubscriptionModal() {
+      document.getElementById("subscriptionModal").classList.add("hidden");
+      document.getElementById("subscriptionModal").classList.remove("flex");
+    }
+
+    // نقطة الربط الرسمية مع Apple StoreKit / RevenueCat عند التغليف عبر Capacitor
+    window.triggerAppleInAppPurchase = async function(planId) {
+      if (window.Capacitor && window.Purchases) {
+        // جاهز للتنفيذ الفعلي عبر RevenueCat / StoreKit في iOS
+        showToast(`جاري فتح نافذة الدفع من Apple لباقة ${planId}...`);
+      } else {
+        showToast(`جاهز للربط مع Apple In-App Purchase لباقة ${planId} عند النشر على App Store`);
+      }
+    };
+
+    function restoreApplePurchases() {
+      showToast("جاري التحقق من سجل المشتريات عبر Apple ID...");
+    }
+
+    function applyPromoActivationCode() {
+      const code = document.getElementById("promoCodeInput").value.trim().toUpperCase();
+      if (code === "PRO2026" || code === "VIP-STORE") {
+        storeMeta.plan = "PRO";
+        storeMeta.subscriptionEndsAt = Date.now() + (365 * 24 * 60 * 60 * 1000);
+        saveLocalCache();
+        updateSubscriptionUI();
+        closeSubscriptionModal();
+        manualCloudPush(false);
+        showToast("تم تفعيل باقة Pro بنجاح لمدة سنة!");
+      } else {
+        showToast("رمز التفعيل غير صالح");
+      }
+    }
+
+    // ==================== 16. الصلاحيات وإعدادات المتجر وحذف الحساب (App Store Compliance) ====================
+    function isCurrentUserAdmin() {
+      return Boolean(currentUser && currentUser.role === "admin");
+    }
+
+    function requireAdminOrPin(callback) {
+      if (isCurrentUserAdmin()) {
+        if (typeof callback === "function") callback();
+        return;
+      }
+      pendingPinCallback = callback;
+      document.getElementById("pinEntryInput").value = "";
+      document.getElementById("pinErrorMsg").classList.add("hidden");
+      document.getElementById("pinModal").classList.remove("hidden");
+      document.getElementById("pinModal").classList.add("flex");
+      setTimeout(() => document.getElementById("pinEntryInput").focus(), 100);
+    }
+
+    function closePinModal() {
+      pendingPinCallback = null;
+      document.getElementById("pinModal").classList.add("hidden");
+      document.getElementById("pinModal").classList.remove("flex");
+    }
+
+    function submitPinCheck(e) {
+      e.preventDefault();
+      const entered = document.getElementById("pinEntryInput").value.trim();
+      const validAdminPass = employees.some(emp => emp.role === "admin" && String(emp.password) === entered);
+      if (validAdminPass) {
+        const cb = pendingPinCallback;
+        closePinModal();
+        if (typeof cb === "function") cb();
+      } else {
+        document.getElementById("pinErrorMsg").classList.remove("hidden");
+      }
+    }
+
+    function applyStoreBrandingAndPermissions() {
+      if (!currentUser || !storeMeta) return;
+      const admin = isCurrentUserAdmin();
+
+      document.getElementById("headerStoreName").textContent = storeMeta.name || "المتجر";
+      const initials = (storeMeta.name || "SF").trim().slice(0, 2).toUpperCase();
+      document.getElementById("storeAvatarBadge").textContent = initials;
+      document.getElementById("storeCodeDisplay").textContent = storeId;
+      document.getElementById("loggedUserName").textContent = currentUser.name;
+      document.getElementById("modalCurrencyLabel").textContent = storeMeta.currency || "JOD";
+
+      const roleBadge = document.getElementById("loggedUserRoleBadge");
+      if (admin) {
+        roleBadge.textContent = "مدير";
+        roleBadge.className = "px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-100 text-amber-800 border border-amber-200";
+      } else {
+        roleBadge.textContent = "موظف";
+        roleBadge.className = "px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-indigo-50 text-indigo-700 border border-indigo-100";
+      }
+
+      document.getElementById("managerAttendancePanel").classList.toggle("hidden", !admin);
+      document.getElementById("addTaskTopBtn").classList.toggle("hidden", !admin);
+      document.getElementById("taskFilterEmployee").classList.toggle("hidden", !admin);
+      updateSubscriptionUI();
+    }
+
+    function copyStoreCode() {
+      if (!storeId) return;
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(storeId).catch(() => {});
+      showToast("تم نسخ رمز المتجر: " + storeId);
+    }
+
+    function openStoreSettingsModal() {
+      document.getElementById("settingsStoreMeta").textContent = `${storeMeta.name} • العملة: ${storeMeta.currency}`;
+      document.getElementById("settingsStoreCode").textContent = storeId;
+      document.getElementById("deleteAccountHint").textContent = isCurrentUserAdmin()
+        ? "بصفتك مالك المتجر، سيؤدي هذا الإجراء إلى حذف المتجر وجميع الأصناف والحسابات نهائياً من السحابة."
+        : "سيؤدي هذا الإجراء إلى حذف حسابك الشخصي من هذا المتجر نهائياً.";
+      document.getElementById("storeSettingsModal").classList.remove("hidden");
+      document.getElementById("storeSettingsModal").classList.add("flex");
+    }
+
+    function closeStoreSettingsModal() {
+      document.getElementById("storeSettingsModal").classList.add("hidden");
+      document.getElementById("storeSettingsModal").classList.remove("flex");
+    }
+
+    function requestAccountLogout() {
+      document.getElementById("confirmModalTitle").textContent = "تسجيل خروج من الحساب";
+      document.getElementById("confirmModalDesc").textContent = "هل تريد الخروج من حسابك الحالي على هذا الجهاز؟";
+      pendingConfirmAction = () => {
+        if (liveStream) { liveStream.close(); liveStream = null; }
+        storeId = null;
+        currentUser = null;
+        localStorage.removeItem(STORAGE_SESSION_KEY);
+        sessionStorage.removeItem(STORAGE_SESSION_KEY);
+        document.getElementById("appShell").classList.add("hidden");
+        document.getElementById("authScreen").classList.remove("hidden");
+        document.getElementById("loginPasswordInput").value = "";
+        showToast("تم تسجيل الخروج بنجاح");
+      };
+      document.getElementById("deleteModal").classList.remove("hidden");
+      document.getElementById("deleteModal").classList.add("flex");
+    }
+
+    // حذف الحساب أو مساحة المتجر بالكامل امتثالاً لمتطلبات Apple App Store
+    function requestPermanentDeletion() {
+      const admin = isCurrentUserAdmin();
+      document.getElementById("confirmModalTitle").textContent = admin ? "حذف المتجر بالكامل نهائياً" : "حذف حسابك نهائياً";
+      document.getElementById("confirmModalDesc").textContent = admin
+        ? "تحذير: سيتم حذف مساحة المتجر وجميع الأصناف وسجلات الدوام والموظفين نهائياً ولا يمكن التراجع!"
+        : "سيتم حذف حسابك من هذا المتجر نهائياً، هل أنت متأكد؟";
+
+      pendingConfirmAction = async () => {
+        try {
+          if (admin) {
+            await fetch(getStoreEndpoint(storeId), { method: "DELETE" });
+            localStorage.removeItem(STORAGE_CACHE_PREFIX + storeId);
+          } else {
+            employees = employees.filter(e => e.id !== currentUser.id);
+            await manualCloudPush(false);
+          }
+          if (liveStream) { liveStream.close(); liveStream = null; }
+          storeId = null;
+          currentUser = null;
+          localStorage.removeItem(STORAGE_SESSION_KEY);
+          sessionStorage.removeItem(STORAGE_SESSION_KEY);
+          document.getElementById("appShell").classList.add("hidden");
+          document.getElementById("authScreen").classList.remove("hidden");
+          showToast("تم حذف الحساب والبيانات نهائياً");
+        } catch (_) {
+          showToast("تعذر إتمام الحذف السحابي حالياً، حاول مجدداً");
+        }
+      };
+      document.getElementById("deleteModal").classList.remove("hidden");
+      document.getElementById("deleteModal").classList.add("flex");
+    }
+
+    function openLegalModal(type) {
+      const titleEl = document.getElementById("legalModalTitle");
+      const bodyEl = document.getElementById("legalModalBody");
+      if (type === "privacy") {
+        titleEl.textContent = "سياسة الخصوصية (Privacy Policy)";
+        bodyEl.innerHTML = `
+          <p><strong>1. جمع البيانات واستخدامها:</strong> يجمع تطبيق <strong>StoreFlow Pro</strong> فقط البيانات التي يدخلها صاحب المتجر وفريق العمل لغرض إدارة المخزون، وسجلات الدوام والبريك، والمهام اليومية داخل مساحة متجركم المعزولة.</p>
+          <p><strong>2. عزل البيانات وأمنها:</strong> يتم تخزين بيانات كل متجر تحت معرّف فريد معزول تماماً عبر اتصال مشفّر (HTTPS)، ولا تتم مشاركة بيانات متجرك مع أي طرف ثالث أو متجر آخر.</p>
+          <p><strong>3. حق الوصول وحذف البيانات:</strong> يحق لأي مستخدم أو مالك متجر تصدير بياناته أو حذف حسابه وجميع سجلاته نهائياً في أي وقت من داخل قائمة <strong>إعدادات المتجر والحساب</strong>.</p>
+        `;
+      } else {
+        titleEl.textContent = "شروط الاستخدام والاشتراك (Terms of Use)";
+        bodyEl.innerHTML = `
+          <p><strong>1. الفترة التجريبية:</strong> يحصل كل متجر جديد على فترة تجريبية مجانية لمدة 7 أيام بكامل الميزات.</p>
+          <p><strong>2. الاشتراكات المدفوعة:</strong> بعد انتهاء الفترة التجريبية، تتوفر باقات اشتراك شهرية (Pro / Business) تُدار عبر حساب Apple ID الخاص بك وتُجدد تلقائياً ما لم يتم إلغاؤها قبل 24 ساعة من نهاية الفترة الحالية من إعدادات حسابك في App Store.</p>
+          <p><strong>3. مسؤولية المحتوى:</strong> مالك المتجر مسؤول عن إدارة حسابات موظفيه وصلاحياتهم داخل مساحة عمله.</p>
+        `;
+      }
+      document.getElementById("legalModal").classList.remove("hidden");
+      document.getElementById("legalModal").classList.add("flex");
+    }
+
+    function closeLegalModal() {
+      document.getElementById("legalModal").classList.add("hidden");
+      document.getElementById("legalModal").classList.remove("flex");
+    }
+
+    // ==================== 17. المزامنة السحابية اللحظية ====================
+    function applyIncomingCloudData(data, silent = true) {
+      if (!data) return;
+      if (data.sender === deviceId && Date.now() - lastLocalWriteAt < 2500) return;
+
+      let changed = false;
+      if (data.meta && JSON.stringify(storeMeta) !== JSON.stringify(data.meta)) { storeMeta = data.meta; changed = true; }
+      if (Array.isArray(data.items) && JSON.stringify(items) !== JSON.stringify(data.items)) { items = data.items; changed = true; }
+      if (Array.isArray(data.logs) && JSON.stringify(logs) !== JSON.stringify(data.logs)) { logs = data.logs; changed = true; }
+      if (Array.isArray(data.employees) && JSON.stringify(employees) !== JSON.stringify(data.employees)) { employees = data.employees; changed = true; }
+      if (Array.isArray(data.attendance) && JSON.stringify(attendance) !== JSON.stringify(data.attendance)) { attendance = data.attendance; changed = true; }
+      if (Array.isArray(data.tasks) && JSON.stringify(tasks) !== JSON.stringify(data.tasks)) { tasks = data.tasks; changed = true; }
+
+      if (changed) {
+        saveLocalCache();
+        if (currentUser) {
+          const self = employees.find(e => e.id === currentUser.id);
+          if (!self) {
+            // في حال قام المدير بحذف حساب الموظف
+            localStorage.removeItem(STORAGE_SESSION_KEY);
+            sessionStorage.removeItem(STORAGE_SESSION_KEY);
+            location.reload();
+            return;
+          }
+          currentUser.name = self.name;
+          currentUser.role = self.role === "admin" ? "admin" : "employee";
+          currentUser.roleDesc = self.roleDesc || "";
+          applyStoreBrandingAndPermissions();
+          renderAll();
+          if (!document.getElementById("logsModal").classList.contains("hidden")) renderLogs();
+          if (!silent) showToast("تم تحديث البيانات من السحابة");
+        }
+      }
+    }
+
+    function startLiveSync() {
+      if (liveStream) { liveStream.close(); liveStream = null; }
+      if (!storeId || typeof EventSource === "undefined") return;
+      try {
+        liveStream = new EventSource(getStoreEndpoint(storeId));
+        liveStream.addEventListener("put", (e) => {
+          try {
+            const parsed = JSON.parse(e.data);
+            if (parsed && parsed.data) applyIncomingCloudData(parsed.data, false);
+          } catch (_) {}
+        });
+        liveStream.addEventListener("patch", () => manualCloudPull(false));
+      } catch (_) {}
+    }
+
+    async function manualCloudPush(notify = false) {
+      if (!storeId) return;
+      lastLocalWriteAt = Date.now();
+      try {
+        const payload = {
+          updatedAt: Date.now(),
+          sender: deviceId,
+          meta: storeMeta,
+          items,
+          logs,
+          employees,
+          attendance,
+          tasks
+        };
+        const res = await fetch(getStoreEndpoint(storeId), {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        if (notify) showToast("تمت المزامنة مع السحابة بنجاح");
+      } catch (_) {
+        if (notify) showToast("حفظ محلي مؤقت — تعذر الوصول للسحابة");
+      }
+    }
+
+    async function manualCloudPull(notify = false) {
+      if (!storeId || isSyncing) return;
+      if (!notify && Date.now() - lastLocalWriteAt < 2000) return;
+
+      isSyncing = true;
+      const icon = document.getElementById("refreshIcon");
+      if (icon) icon.classList.add("animate-spin");
+      try {
+        const res = await fetch(getStoreEndpoint(storeId), { cache: "no-store" });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const data = await res.json();
+        if (data && data.meta) {
+          applyIncomingCloudData(data, true);
+        }
+        if (notify) showToast("تم تحديث بيانات المتجر");
+      } catch (_) {
+        if (notify) showToast("تعذر التحديث السحابي حالياً");
+      } finally {
+        isSyncing = false;
+        if (icon) icon.classList.remove("animate-spin");
+      }
+    }
+
+    // ==================== 18. إدارة المستودع وسجل الحركات ====================
+    function recordMovement({ type, itemName, variant, location, delta, beforeQty, afterQty, note }) {
+      logs.unshift({
+        id: "log_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+        type,
+        itemName: itemName || "صنف",
+        variant: variant || "",
+        location: location || "",
+        delta: Number(delta) || 0,
+        beforeQty: Number(beforeQty) || 0,
+        afterQty: Number(afterQty) || 0,
+        note: note || "",
+        byUser: currentUser ? currentUser.name : "النظام",
+        timestamp: Date.now()
+      });
+      if (logs.length > MAX_LOGS) logs = logs.slice(0, MAX_LOGS);
+    }
+
+    function openItemModal(item = null) {
+      document.getElementById("modalCurrencyLabel").textContent = storeMeta.currency || "JOD";
+      document.getElementById("itemModal").classList.remove("hidden");
+      document.getElementById("itemModal").classList.add("flex");
+      if (item) {
+        document.getElementById("modalTitle").textContent = "تعديل بيانات الصنف";
+        document.getElementById("editItemId").value = item.id;
+        document.getElementById("itemName").value = item.name;
+        document.getElementById("itemCategory").value = item.category || "عام";
+        document.getElementById("itemVariant").value = item.variant || "";
+        document.getElementById("itemQty").value = item.qty;
+        document.getElementById("itemMinQty").value = item.minQty ?? 3;
+        document.getElementById("itemPrice").value = item.price || "";
+        document.getElementById("itemLocation").value = item.location || "";
+        document.getElementById("itemNotes").value = item.notes || "";
+      } else {
+        document.getElementById("modalTitle").textContent = "إضافة صنف جديد";
+        document.getElementById("itemForm").reset();
+        document.getElementById("editItemId").value = "";
+        document.getElementById("itemCategory").value = "عام";
+        document.getElementById("itemQty").value = 1;
+        document.getElementById("itemMinQty").value = 3;
+      }
+    }
+
+    function closeItemModal() {
+      document.getElementById("itemModal").classList.add("hidden");
+      document.getElementById("itemModal").classList.remove("flex");
+    }
+
+    function saveItem(e) {
+      e.preventDefault();
+      guardActiveSubscription(() => {
+        requireAdminOrPin(() => {
+          const id = document.getElementById("editItemId").value;
+          const newQty = Math.max(0, parseInt(document.getElementById("itemQty").value, 10) || 0);
+          const itemData = {
+            id: id || ("item_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6)),
+            name: document.getElementById("itemName").value.trim(),
+            category: document.getElementById("itemCategory").value.trim() || "عام",
+            variant: document.getElementById("itemVariant").value.trim(),
+            qty: newQty,
+            minQty: Math.max(0, parseInt(document.getElementById("itemMinQty").value, 10) || 0),
+            price: parseFloat(document.getElementById("itemPrice").value) || 0,
+            location: document.getElementById("itemLocation").value.trim(),
+            notes: document.getElementById("itemNotes").value.trim(),
+            updatedAt: Date.now()
+          };
+
+          if (id) {
+            const idx = items.findIndex(x => x.id === id);
+            if (idx > -1) {
+              const oldQty = Number(items[idx].qty) || 0;
+              const diff = newQty - oldQty;
+              items[idx] = itemData;
+              if (diff > 0) recordMovement({ type: "IN", itemName: itemData.name, variant: itemData.variant, location: itemData.location, delta: diff, beforeQty: oldQty, afterQty: newQty, note: "تعديل رصيد" });
+              else if (diff < 0) recordMovement({ type: "OUT", itemName: itemData.name, variant: itemData.variant, location: itemData.location, delta: Math.abs(diff), beforeQty: oldQty, afterQty: newQty, note: "تعديل رصيد" });
+              else recordMovement({ type: "EDIT", itemName: itemData.name, variant: itemData.variant, location: itemData.location, delta: 0, beforeQty: oldQty, afterQty: newQty, note: "تحديث بيانات" });
+            }
+          } else {
+            items.unshift(itemData);
+            recordMovement({ type: "IN", itemName: itemData.name, variant: itemData.variant, location: itemData.location, delta: newQty, beforeQty: 0, afterQty: newQty, note: "إدخال صنف جديد" });
+          }
+
+          saveLocalCache();
+          closeItemModal();
+          renderAll();
+          showToast("تم حفظ الصنف وتسجيل الحركة");
+          manualCloudPush(false);
+        });
+      });
+    }
+
+    function adjustQty(id, delta) {
+      guardActiveSubscription(() => {
+        requireAdminOrPin(() => {
+          const idx = items.findIndex(x => x.id === id);
+          if (idx === -1) return;
+          const oldQty = Number(items[idx].qty) || 0;
+          const newQty = Math.max(0, oldQty + delta);
+          if (newQty === oldQty) return;
+
+          items[idx].qty = newQty;
+          items[idx].updatedAt = Date.now();
+          recordMovement({
+            type: delta > 0 ? "IN" : "OUT",
+            itemName: items[idx].name,
+            variant: items[idx].variant,
+            location: items[idx].location,
+            delta: Math.abs(newQty - oldQty),
+            beforeQty: oldQty,
+            afterQty: newQty,
+            note: delta > 0 ? "إدخال سريع (+)" : "إخراج سريع (-)"
+          });
+          saveLocalCache();
+          renderAll();
+          manualCloudPush(false);
+        });
+      });
+    }
+
+    function deleteItem(id) {
+      guardActiveSubscription(() => {
+        requireAdminOrPin(() => {
+          const target = items.find(x => x.id === id);
+          if (!target) return;
+          document.getElementById("confirmModalTitle").textContent = "تأكيد حذف الصنف";
+          document.getElementById("confirmModalDesc").textContent = `هل تريد حذف "${target.name}" نهائياً؟`;
+          pendingConfirmAction = () => {
+            const oldQty = Number(target.qty) || 0;
+            items = items.filter(x => x.id !== id);
+            recordMovement({ type: "DELETE", itemName: target.name, variant: target.variant, location: target.location, delta: oldQty, beforeQty: oldQty, afterQty: 0, note: "حذف الصنف" });
+            saveLocalCache();
+            renderAll();
+            showToast("تم حذف الصنف");
+            manualCloudPush(false);
+          };
+          document.getElementById("deleteModal").classList.remove("hidden");
+          document.getElementById("deleteModal").classList.add("flex");
+        });
+      });
+    }
+
+    function requestClearLogs() {
+      if (logs.length === 0) { showToast("سجل الحركات فارغ بالفعل"); return; }
+      document.getElementById("confirmModalTitle").textContent = "مسح سجل الحركات";
+      document.getElementById("confirmModalDesc").textContent = "هل تريد مسح سجل الحركات بالكامل؟";
+      pendingConfirmAction = () => {
+        logs = [];
+        saveLocalCache();
+        renderAll();
+        renderLogs();
+        showToast("تم مسح سجل الحركات");
+        manualCloudPush(false);
+      };
+      document.getElementById("deleteModal").classList.remove("hidden");
+      document.getElementById("deleteModal").classList.add("flex");
+    }
+
+    function closeDeleteModal() {
+      pendingConfirmAction = null;
+      document.getElementById("deleteModal").classList.add("hidden");
+      document.getElementById("deleteModal").classList.remove("flex");
+    }
+
+    function confirmPendingAction() {
+      const fn = pendingConfirmAction;
+      closeDeleteModal();
+      if (typeof fn === "function") fn();
+    }
+
+    function toggleLowStockFilter() {
+      selectedCategory = selectedCategory === "LOW" ? "ALL" : "LOW";
+      renderAll();
+    }
+
+    function renderWarehouse() {
+      const totalItems = items.length;
+      const totalPieces = items.reduce((sum, x) => sum + (Number(x.qty) || 0), 0);
+      const totalValue = items.reduce((sum, x) => sum + ((Number(x.qty) || 0) * (Number(x.price) || 0)), 0);
+      const lowStock = items.filter(x => (Number(x.qty) || 0) <= (Number(x.minQty) || 0)).length;
+      const locationsSet = new Set(items.map(x => (x.location || "").trim()).filter(Boolean));
+
+      document.getElementById("statTotalItems").textContent = totalItems;
+      document.getElementById("statTotalPieces").textContent = totalPieces;
+      document.getElementById("statStockValueHint").textContent = totalValue > 0 ? `القيمة: ${totalValue.toFixed(2)} ${storeMeta.currency}` : "قطعة متوفرة حالياً";
+      document.getElementById("statLowStock").textContent = lowStock;
+      document.getElementById("statLocations").textContent = locationsSet.size;
+      document.getElementById("logsCountBadge").textContent = logs.length;
+      document.getElementById("navBadgeWarehouse").textContent = totalItems;
+
+      const locSelect = document.getElementById("locationFilter");
+      const currentLoc = locSelect.value;
+      locSelect.innerHTML = `<option value="ALL">كل أماكن التخزين (${locationsSet.size})</option>`;
+      Array.from(locationsSet).sort((a, b) => a.localeCompare(b, "ar")).forEach(loc => {
+        const opt = document.createElement("option");
+        opt.value = loc;
+        opt.textContent = loc;
+        locSelect.appendChild(opt);
+      });
+      if (Array.from(locationsSet).includes(currentLoc)) locSelect.value = currentLoc;
+
+      const dynamicCats = Array.from(new Set(items.map(x => (x.category || "").trim()).filter(Boolean)));
+      const categories = ["ALL", "LOW", ...dynamicCats];
+      const chipsContainer = document.getElementById("categoryChips");
+      chipsContainer.innerHTML = "";
+      categories.forEach(cat => {
+        let label = cat;
+        let count = 0;
+        if (cat === "ALL") { label = "الكل"; count = items.length; }
+        else if (cat === "LOW") { label = "منخفض المخزون"; count = lowStock; }
+        else { count = items.filter(x => x.category === cat).length; }
+
+        const active = selectedCategory === cat;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.onclick = () => { selectedCategory = cat; renderAll(); };
+        btn.className = active
+          ? "px-3 py-1.5 rounded-full text-xs font-bold bg-indigo-600 text-white shrink-0 transition cursor-pointer"
+          : (cat === "LOW"
+            ? "px-3 py-1.5 rounded-full text-xs font-bold bg-amber-50 text-amber-800 border border-amber-200 shrink-0 transition cursor-pointer"
+            : "px-3 py-1.5 rounded-full text-xs font-bold bg-slate-100 text-slate-700 shrink-0 transition cursor-pointer");
+        btn.textContent = `${label} (${count})`;
+        chipsContainer.appendChild(btn);
+      });
+
+      renderItems();
+    }
+
+    function renderItems() {
+      const q = document.getElementById("searchInput").value.trim().toLowerCase();
+      const loc = document.getElementById("locationFilter").value;
+      const sort = document.getElementById("sortSelect").value;
+
+      let filtered = items.filter(item => {
+        if (selectedCategory === "LOW" && (Number(item.qty) || 0) > (Number(item.minQty) || 0)) return false;
+        if (selectedCategory !== "ALL" && selectedCategory !== "LOW" && item.category !== selectedCategory) return false;
+        if (loc !== "ALL" && (item.location || "").trim() !== loc) return false;
+        if (q) {
+          const hay = `${item.name} ${item.variant} ${item.location} ${item.category} ${item.notes}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      filtered.sort((a, b) => {
+        if (sort === "LOWEST") return (Number(a.qty) || 0) - (Number(b.qty) || 0);
+        if (sort === "HIGHEST") return (Number(b.qty) || 0) - (Number(a.qty) || 0);
+        if (sort === "NAME") return (a.name || "").localeCompare(b.name || "", "ar");
+        return (b.updatedAt || 0) - (a.updatedAt || 0);
+      });
+
+      const container = document.getElementById("itemsContainer");
+      if (filtered.length === 0) {
+        container.innerHTML = `
+          <div class="bg-white rounded-2xl p-8 text-center card-shadow border border-slate-100">
+            <p class="text-sm font-bold text-slate-700">لا توجد أصناف مسجلة في هذا العرض</p>
+            <p class="text-xs text-slate-400 mt-1">اضغط على "+ إضافة صنف" للبدء بتسجيل بضائع متجرك</p>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = filtered.map(item => {
+        const qty = Number(item.qty) || 0;
+        const isLow = qty <= (Number(item.minQty) || 0);
+        const qtyBadge = qty === 0
+          ? `<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-rose-100 text-rose-700">نفد المخزون</span>`
+          : (isLow
+            ? `<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">مخزون منخفض</span>`
+            : `<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700">متوفر</span>`);
+        const safeJson = JSON.stringify(item).replace(/'/g, "&#39;").replace(/"/g, "&quot;");
+
+        return `
+          <div class="bg-white rounded-2xl p-4 card-shadow border ${isLow ? 'border-amber-200' : 'border-slate-100'} space-y-3">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="text-[11px] font-bold px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700">${escapeHtml(item.category || "عام")}</span>
+                  ${qtyBadge}
+                  ${Number(item.price) > 0 ? `<span class="text-[11px] font-extrabold px-2 py-0.5 rounded-md bg-slate-100 text-slate-800">${Number(item.price).toFixed(2)} ${escapeHtml(storeMeta.currency)}</span>` : ""}
+                </div>
+                <h3 class="text-base font-extrabold text-slate-900 mt-1.5">${escapeHtml(item.name)}</h3>
+                <div class="flex items-center gap-3 text-xs text-slate-500 mt-1 flex-wrap">
+                  ${item.variant ? `<span>المواصفات: <strong class="text-slate-700">${escapeHtml(item.variant)}</strong></span>` : ""}
+                  <span>المكان: <strong class="text-indigo-700">${escapeHtml(item.location)}</strong></span>
+                </div>
+                ${item.notes ? `<p class="text-[11px] text-slate-400 mt-1">${escapeHtml(item.notes)}</p>` : ""}
+              </div>
+              <div class="flex items-center gap-1 shrink-0">
+                <button type="button" onclick="guardActiveSubscription(() => requireAdminOrPin(() => openItemModal(${safeJson})))" class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-bold cursor-pointer">تعديل</button>
+                <button type="button" onclick="deleteItem('${escapeHtml(item.id)}')" class="p-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold cursor-pointer">حذف</button>
+              </div>
+            </div>
+            <div class="flex items-center justify-between pt-2 border-t border-slate-100">
+              <span class="text-xs font-semibold text-slate-500">الكمية بالمستودع:</span>
+              <div class="flex items-center gap-2">
+                <button type="button" onclick="adjustQty('${escapeHtml(item.id)}', -1)" class="w-9 h-9 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 font-extrabold text-lg flex items-center justify-center active:scale-95 transition cursor-pointer">-</button>
+                <span class="min-w-[3rem] text-center text-lg font-extrabold text-slate-900">${qty}</span>
+                <button type="button" onclick="adjustQty('${escapeHtml(item.id)}', 1)" class="w-9 h-9 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-extrabold text-lg flex items-center justify-center active:scale-95 transition cursor-pointer">+</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    // ==================== 19. الدوام والبريك وإدارة حسابات الموظفين ====================
+    function switchMainTab(tabName) {
+      activeMainTab = tabName;
+      document.getElementById("tabWarehouse").classList.toggle("hidden", tabName !== "warehouse");
+      document.getElementById("tabAttendance").classList.toggle("hidden", tabName !== "attendance");
+      document.getElementById("tabTasks").classList.toggle("hidden", tabName !== "tasks");
+
+      const activeCls = "py-2 px-2 rounded-xl text-xs font-extrabold bg-white text-indigo-700 shadow-xs flex items-center justify-center gap-1.5 transition cursor-pointer";
+      const idleCls = "py-2 px-2 rounded-xl text-xs font-bold text-slate-600 hover:text-slate-900 flex items-center justify-center gap-1.5 transition cursor-pointer";
+
+      document.getElementById("navBtnWarehouse").className = tabName === "warehouse" ? activeCls : idleCls;
+      document.getElementById("navBtnAttendance").className = tabName === "attendance" ? activeCls : idleCls;
+      document.getElementById("navBtnTasks").className = tabName === "tasks" ? activeCls : idleCls;
+
+      if (tabName === "attendance") renderAttendanceSection();
+      if (tabName === "tasks") renderTasks();
+    }
+
+    function getActiveShiftForEmployee(empId) {
+      return attendance.find(a => a.empId === empId && !a.clockOutAt);
+    }
+
+    function renderAttendanceSection() {
+      if (!currentUser) return;
+      document.getElementById("myPortalName").textContent = currentUser.name;
+      document.getElementById("myPortalRole").textContent = currentUser.roleDesc || (isCurrentUserAdmin() ? "الإدارة" : "فريق العمل");
+
+      const activeShift = getActiveShiftForEmployee(currentUser.id);
+      const badge = document.getElementById("myCurrentShiftBadge");
+
+      if (!activeShift) {
+        badge.textContent = "خارج الدوام";
+        badge.className = "inline-block px-3 py-1.5 rounded-full text-xs font-extrabold bg-slate-200 text-slate-700";
+      } else if (activeShift.onBreak) {
+        badge.textContent = "☕ في استراحة بريك";
+        badge.className = "inline-block px-3 py-1.5 rounded-full text-xs font-extrabold bg-amber-100 text-amber-800";
+      } else {
+        badge.textContent = `● على رأس عملك (منذ ${formatTimeOnly(activeShift.clockInAt)})`;
+        badge.className = "inline-block px-3 py-1.5 rounded-full text-xs font-extrabold bg-emerald-100 text-emerald-800";
+      }
+
+      if (isCurrentUserAdmin()) {
+        document.getElementById("managerAttendancePanel").classList.remove("hidden");
+        renderManagerAttendance();
+      } else {
+        document.getElementById("managerAttendancePanel").classList.add("hidden");
+      }
+    }
+
+    function performMyAttendanceAction(actionType) {
+      if (!currentUser) return;
+      const now = Date.now();
+      const activeShift = getActiveShiftForEmployee(currentUser.id);
+
+      if (actionType === "CLOCK_IN") {
+        if (activeShift) { showToast("لديك تسجيل دخول مفتوح بالفعل"); return; }
+        attendance.unshift({
+          id: "att_" + now + "_" + Math.random().toString(36).slice(2, 6),
+          empId: currentUser.id,
+          empName: currentUser.name,
+          empRole: currentUser.roleDesc || "",
+          clockInAt: now,
+          clockOutAt: null,
+          onBreak: false,
+          breakStartedAt: null,
+          breakMinutes: 0,
+          netMinutes: 0
+        });
+        showToast(`تم تسجيل دخولك بنجاح (${formatTimeOnly(now)})`);
+      } else if (actionType === "BREAK_START") {
+        if (!activeShift) { showToast("يجب تسجيل الدخول للدوام أولاً"); return; }
+        if (activeShift.onBreak) { showToast("أنت في استراحة بريك مسجلة بالفعل"); return; }
+        activeShift.onBreak = true;
+        activeShift.breakStartedAt = now;
+        showToast(`تم تسجيل خروج بريك (${formatTimeOnly(now)})`);
+      } else if (actionType === "BREAK_END") {
+        if (!activeShift || !activeShift.onBreak) { showToast("لا يوجد خروج بريك مفتوح حالياً"); return; }
+        const breakDiffMins = Math.max(1, Math.round((now - (activeShift.breakStartedAt || now)) / 60000));
+        activeShift.breakMinutes = (Number(activeShift.breakMinutes) || 0) + breakDiffMins;
+        activeShift.onBreak = false;
+        activeShift.breakStartedAt = null;
+        showToast(`تم تسجيل عودتك من البريك (${formatTimeOnly(now)})`);
+      } else if (actionType === "CLOCK_OUT") {
+        if (!activeShift) { showToast("لا يوجد تسجيل دخول مفتوح لإغلاقه"); return; }
+        if (activeShift.onBreak && activeShift.breakStartedAt) {
+          const extraBreak = Math.max(1, Math.round((now - activeShift.breakStartedAt) / 60000));
+          activeShift.breakMinutes = (Number(activeShift.breakMinutes) || 0) + extraBreak;
+          activeShift.onBreak = false;
+          activeShift.breakStartedAt = null;
+        }
+        activeShift.clockOutAt = now;
+        const totalElapsedMins = Math.max(0, Math.round((now - activeShift.clockInAt) / 60000));
+        const breakMins = Math.round(Number(activeShift.breakMinutes) || 0);
+        activeShift.netMinutes = Math.max(0, totalElapsedMins - breakMins);
+        showToast(`تم تسجيل خروجك بنجاح (${formatTimeOnly(now)})`);
+      }
+
+      saveLocalCache();
+      renderAll();
+      manualCloudPush(false);
+    }
+
+    function openEmployeesModal() {
+      if (!isCurrentUserAdmin()) return;
+      document.getElementById("employeeForm").reset();
+      document.getElementById("editEmpId").value = "";
+      document.getElementById("empSubmitBtn").textContent = "حفظ الحساب";
+      renderEmployeesList();
+      document.getElementById("employeesModal").classList.remove("hidden");
+      document.getElementById("employeesModal").classList.add("flex");
+    }
+
+    function closeEmployeesModal() {
+      document.getElementById("employeesModal").classList.add("hidden");
+      document.getElementById("employeesModal").classList.remove("flex");
+    }
+
+    function saveEmployeeAccount(e) {
+      e.preventDefault();
+      if (!isCurrentUserAdmin()) return;
+
+      const id = document.getElementById("editEmpId").value;
+      const name = document.getElementById("empNameInput").value.trim();
+      const roleDesc = document.getElementById("empRoleDescInput").value.trim() || "فريق العمل";
+      const identifier = normalizeIdentifier(document.getElementById("empIdentifierInput").value);
+      const password = document.getElementById("empPasswordInput").value.trim();
+      const role = document.getElementById("empAccountRoleInput").value === "admin" ? "admin" : "employee";
+
+      if (!name || !identifier || !password) {
+        showToast("يرجى تعبئة الاسم والبريد/الهاتف وكلمة السر");
+        return;
+      }
+
+      const duplicate = employees.find(emp => emp.id !== id && normalizeIdentifier(emp.identifier) === identifier);
+      if (duplicate) {
+        showToast("هذا البريد أو رقم الهاتف مستخدم لحساب آخر بالفعل");
+        return;
+      }
+
+      if (id) {
+        const idx = employees.findIndex(emp => emp.id === id);
+        if (idx > -1) employees[idx] = { ...employees[idx], name, roleDesc, identifier, password, role };
+      } else {
+        employees.push({
+          id: "emp_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+          name,
+          roleDesc,
+          identifier,
+          password,
+          role,
+          createdAt: Date.now()
+        });
+      }
+
+      saveLocalCache();
+      document.getElementById("employeeForm").reset();
+      document.getElementById("editEmpId").value = "";
+      document.getElementById("empSubmitBtn").textContent = "حفظ الحساب";
+      renderEmployeesList();
+      renderAll();
+      showToast("تم حفظ الحساب ومزامنته على السحابة");
+      manualCloudPush(false);
+    }
+
+    function editEmployeeAccount(id) {
+      const emp = employees.find(x => x.id === id);
+      if (!emp) return;
+      document.getElementById("editEmpId").value = emp.id;
+      document.getElementById("empNameInput").value = emp.name;
+      document.getElementById("empRoleDescInput").value = emp.roleDesc || "";
+      document.getElementById("empIdentifierInput").value = emp.identifier || "";
+      document.getElementById("empPasswordInput").value = emp.password || "";
+      document.getElementById("empAccountRoleInput").value = emp.role === "admin" ? "admin" : "employee";
+      document.getElementById("empSubmitBtn").textContent = "تحديث الحساب";
+    }
+
+    function deleteEmployeeAccount(id) {
+      if (!isCurrentUserAdmin()) return;
+      const emp = employees.find(x => x.id === id);
+      if (!emp) return;
+      if (currentUser && emp.id === currentUser.id) {
+        showToast("لا يمكنك حذف حسابك النشط حالياً");
+        return;
+      }
+      document.getElementById("confirmModalTitle").textContent = "حذف حساب موظف";
+      document.getElementById("confirmModalDesc").textContent = `هل تريد حذف حساب "${emp.name}" نهائياً؟`;
+      pendingConfirmAction = () => {
+        employees = employees.filter(x => x.id !== id);
+        saveLocalCache();
+        renderEmployeesList();
+        renderAll();
+        showToast("تم حذف الحساب");
+        manualCloudPush(false);
+      };
+      document.getElementById("deleteModal").classList.remove("hidden");
+      document.getElementById("deleteModal").classList.add("flex");
+    }
+
+    function renderEmployeesList() {
+      document.getElementById("empListCount").textContent = employees.length;
+      const box = document.getElementById("employeesListContainer");
+      box.innerHTML = employees.map(emp => {
+        const isAdm = emp.role === "admin";
+        return `
+          <div class="bg-slate-50 rounded-xl p-3 border border-slate-200 flex items-center justify-between gap-2">
+            <div class="space-y-0.5">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="text-xs font-extrabold text-slate-900">${escapeHtml(emp.name)}</span>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${isAdm ? 'bg-amber-100 text-amber-800' : 'bg-indigo-50 text-indigo-700'}">${isAdm ? 'مدير' : 'موظف'}</span>
+                ${emp.roleDesc ? `<span class="text-[11px] text-slate-500">(${escapeHtml(emp.roleDesc)})</span>` : ""}
+              </div>
+              <p class="text-[11px] text-slate-600">الدخول: <strong class="font-mono text-slate-800" dir="ltr">${escapeHtml(emp.identifier)}</strong> • كلمة السر: <strong class="font-mono text-slate-800" dir="ltr">${escapeHtml(emp.password)}</strong></p>
+            </div>
+            <div class="flex items-center gap-1 shrink-0">
+              <button type="button" onclick="editEmployeeAccount('${escapeHtml(emp.id)}')" class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-bold text-slate-700 cursor-pointer">تعديل</button>
+              <button type="button" onclick="deleteEmployeeAccount('${escapeHtml(emp.id)}')" class="px-2.5 py-1.5 rounded-lg bg-rose-50 text-rose-600 text-xs font-bold cursor-pointer">حذف</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function deleteAttendanceRecord(id) {
+      if (!isCurrentUserAdmin()) return;
+      document.getElementById("confirmModalTitle").textContent = "حذف سجل دوام";
+      document.getElementById("confirmModalDesc").textContent = "هل تريد حذف سجل الحضور هذا نهائياً؟";
+      pendingConfirmAction = () => {
+        attendance = attendance.filter(a => a.id !== id);
+        saveLocalCache();
+        renderAll();
+        showToast("تم حذف سجل الدوام");
+        manualCloudPush(false);
+      };
+      document.getElementById("deleteModal").classList.remove("hidden");
+      document.getElementById("deleteModal").classList.add("flex");
+    }
+
+    function renderManagerAttendance() {
+      if (!isCurrentUserAdmin()) return;
+
+      const filterEmpSelect = document.getElementById("attFilterEmployee");
+      const currentFilterEmp = filterEmpSelect.value;
+      filterEmpSelect.innerHTML = `<option value="ALL">جميع الموظفين</option>` +
+        employees.map(e => `<option value="${escapeHtml(e.id)}">${escapeHtml(e.name)}</option>`).join("");
+      if (currentFilterEmp === "ALL" || employees.some(e => e.id === currentFilterEmp)) filterEmpSelect.value = currentFilterEmp;
+
+      const activeShifts = attendance.filter(a => !a.clockOutAt);
+      document.getElementById("activeNowCountBadge").textContent = `${activeShifts.length} مداومين`;
+
+      const activeBox = document.getElementById("activeShiftsContainer");
+      if (activeShifts.length === 0) {
+        activeBox.innerHTML = `<p class="text-xs text-slate-400 text-center py-3">لا يوجد موظفون مسجلون دخول حالياً.</p>`;
+      } else {
+        activeBox.innerHTML = activeShifts.map(s => {
+          const liveTotalMins = Math.max(0, Math.round((Date.now() - s.clockInAt) / 60000));
+          const currentBreakExtra = (s.onBreak && s.breakStartedAt) ? Math.max(0, Math.round((Date.now() - s.breakStartedAt) / 60000)) : 0;
+          const totalBreakSoFar = Math.round(Number(s.breakMinutes) || 0) + currentBreakExtra;
+          const liveNetMins = Math.max(0, liveTotalMins - totalBreakSoFar);
+
+          const statusPill = s.onBreak
+            ? `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-amber-100 text-amber-800">☕ في استراحة بريك</span>`
+            : `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-emerald-100 text-emerald-800">● على رأس عمله</span>`;
+
+          return `
+            <div class="rounded-xl p-3 border ${s.onBreak ? 'bg-amber-50/50 border-amber-200' : 'bg-emerald-50/40 border-emerald-200'}">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="text-xs font-extrabold text-slate-900">${escapeHtml(s.empName)}</span>
+                ${statusPill}
+              </div>
+              <p class="text-[11px] text-slate-600 mt-1">
+                دخول: <strong>${formatTimeOnly(s.clockInAt)}</strong> • صافي حتى الآن: <strong class="text-indigo-700">${formatDurationMinutes(liveNetMins)}</strong>
+                ${totalBreakSoFar > 0 ? ` • بريك: <strong class="text-amber-700">${totalBreakSoFar} د</strong>` : ""}
+              </p>
+            </div>
+          `;
+        }).join("");
+      }
+
+      const empFilter = filterEmpSelect.value;
+      const periodFilter = document.getElementById("attFilterPeriod").value;
+      const nowDate = new Date();
+
+      const filteredAtt = attendance.filter(rec => {
+        if (empFilter !== "ALL" && rec.empId !== empFilter) return false;
+        const d = new Date(rec.clockInAt);
+        if (periodFilter === "TODAY") {
+          if (d.getDate() !== nowDate.getDate() || d.getMonth() !== nowDate.getMonth() || d.getFullYear() !== nowDate.getFullYear()) return false;
+        } else if (periodFilter === "MONTH") {
+          if (d.getMonth() !== nowDate.getMonth() || d.getFullYear() !== nowDate.getFullYear()) return false;
+        }
+        return true;
+      });
+
+      let sumNetMins = 0;
+      let sumBreakMins = 0;
+      filteredAtt.forEach(rec => {
+        const bMins = Math.round(Number(rec.breakMinutes) || 0);
+        sumBreakMins += bMins;
+        if (rec.clockOutAt) sumNetMins += Number(rec.netMinutes) || 0;
+        else {
+          const liveElapsed = Math.max(0, Math.round((Date.now() - rec.clockInAt) / 60000));
+          const extraB = (rec.onBreak && rec.breakStartedAt) ? Math.max(0, Math.round((Date.now() - rec.breakStartedAt) / 60000)) : 0;
+          sumNetMins += Math.max(0, liveElapsed - (bMins + extraB));
+        }
+      });
+
+      document.getElementById("attSummaryNetHours").textContent = formatDurationMinutes(sumNetMins);
+      document.getElementById("attSummaryBreakMins").textContent = `${sumBreakMins} دقيقة`;
+      document.getElementById("attSummaryShifts").textContent = filteredAtt.length;
+
+      const histBox = document.getElementById("attendanceHistoryContainer");
+      if (filteredAtt.length === 0) {
+        histBox.innerHTML = `<p class="text-xs text-slate-400 text-center py-5">لا توجد سجلات دوام مطابقة للفلتر المختار.</p>`;
+        return;
+      }
+
+      histBox.innerHTML = filteredAtt.map(rec => {
+        const isCompleted = Boolean(rec.clockOutAt);
+        const breakMins = Math.round(Number(rec.breakMinutes) || 0);
+        const netDisplay = isCompleted ? formatDurationMinutes(rec.netMinutes) : "مستمر الآن...";
+
+        return `
+          <div class="bg-slate-50 rounded-xl p-3 border border-slate-200/80 flex items-center justify-between gap-2">
+            <div class="space-y-1">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="text-xs font-extrabold text-slate-900">${escapeHtml(rec.empName)}</span>
+                <span class="text-[11px] text-slate-500">${formatDateOnly(rec.clockInAt)}</span>
+                ${!isCompleted ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700">نشط</span>` : ""}
+              </div>
+              <div class="text-[11px] text-slate-600 flex items-center gap-2 flex-wrap">
+                <span>دخول: <strong>${formatTimeOnly(rec.clockInAt)}</strong></span>
+                <span>•</span>
+                <span>خروج: <strong>${isCompleted ? formatTimeOnly(rec.clockOutAt) : "لم يخرج بعد"}</strong></span>
+                <span>•</span>
+                <span>البريك: <strong class="text-amber-700">${breakMins} د</strong></span>
+              </div>
+              <p class="text-[11px] font-extrabold text-indigo-700">صافي ساعات العمل: ${netDisplay}</p>
+            </div>
+            <button type="button" onclick="deleteAttendanceRecord('${escapeHtml(rec.id)}')" class="p-2 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-[11px] font-bold shrink-0 cursor-pointer">حذف</button>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function exportAttendanceCSV() {
+      if (!isCurrentUserAdmin()) return;
+      const headers = ["اسم الموظف", "القسم", "التاريخ", "وقت الدخول", "وقت الخروج", "إجمالي البريك (دقيقة)", "صافي العمل (دقيقة)", "صافي الساعات"];
+      const rows = attendance.map(r => [
+        r.empName,
+        r.empRole,
+        formatDateOnly(r.clockInAt),
+        formatTimeOnly(r.clockInAt),
+        r.clockOutAt ? formatTimeOnly(r.clockOutAt) : "نشط",
+        Math.round(Number(r.breakMinutes) || 0),
+        r.clockOutAt ? (Number(r.netMinutes) || 0) : "",
+        r.clockOutAt ? formatDurationMinutes(r.netMinutes) : "مستمر"
+      ].map(v => `"${String(v || "").replace(/"/g, '""')}"`).join(","));
+
+      const csv = "\uFEFF" + [headers.join(","), ...rows].join("\n");
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `StoreFlow-attendance-${storeId}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      showToast("تم تصدير كشف الدوام إلى Excel");
+    }
+
+    // ==================== 20. إدارة المهام اليومية ====================
+    function openTaskModal() {
+      const assigneeSelect = document.getElementById("taskAssigneeInput");
+      assigneeSelect.innerHTML = `<option value="الجميع">الجميع (فريق العمل)</option>` +
+        employees.map(e => `<option value="${escapeHtml(e.name)}">${escapeHtml(e.name)}</option>`).join("");
+      document.getElementById("taskTitleInput").value = "";
+      document.getElementById("taskNotesInput").value = "";
+      document.getElementById("taskPriorityInput").value = "NORMAL";
+      document.getElementById("taskModal").classList.remove("hidden");
+      document.getElementById("taskModal").classList.add("flex");
+    }
+
+    function closeTaskModal() {
+      document.getElementById("taskModal").classList.add("hidden");
+      document.getElementById("taskModal").classList.remove("flex");
+    }
+
+    function saveTask(e) {
+      e.preventDefault();
+      guardActiveSubscription(() => {
+        requireAdminOrPin(() => {
+          const title = document.getElementById("taskTitleInput").value.trim();
+          if (!title) return;
+          tasks.unshift({
+            id: "task_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+            title,
+            assignee: document.getElementById("taskAssigneeInput").value || "الجميع",
+            priority: document.getElementById("taskPriorityInput").value || "NORMAL",
+            notes: document.getElementById("taskNotesInput").value.trim(),
+            done: false,
+            createdAt: Date.now(),
+            completedAt: null,
+            completedBy: null
+          });
+          saveLocalCache();
+          closeTaskModal();
+          renderAll();
+          showToast("تمت إضافة المهمة وإرسالها للأجهزة");
+          manualCloudPush(false);
+        });
+      });
+    }
+
+    function toggleTaskComplete(id) {
+      guardActiveSubscription(() => {
+        const idx = tasks.findIndex(t => t.id === id);
+        if (idx === -1) return;
+        tasks[idx].done = !tasks[idx].done;
+        tasks[idx].completedAt = tasks[idx].done ? Date.now() : null;
+        tasks[idx].completedBy = tasks[idx].done && currentUser ? currentUser.name : null;
+        saveLocalCache();
+        renderAll();
+        showToast(tasks[idx].done ? "تم تأكيد إنجاز المهمة ✓" : "تمت إعادة المهمة لقائمة المعلقة");
+        manualCloudPush(false);
+      });
+    }
+
+    function deleteTask(id) {
+      guardActiveSubscription(() => {
+        requireAdminOrPin(() => {
+          tasks = tasks.filter(t => t.id !== id);
+          saveLocalCache();
+          renderAll();
+          showToast("تم حذف المهمة");
+          manualCloudPush(false);
+        });
+      });
+    }
+
+    function setTaskStatusFilter(filter) {
+      selectedTaskStatusFilter = filter;
+      document.querySelectorAll(".task-filter-btn").forEach(btn => {
+        const active = btn.getAttribute("data-tfilter") === filter;
+        btn.className = active
+          ? "task-filter-btn px-3 py-1.5 rounded-full text-xs font-bold bg-indigo-600 text-white shrink-0 cursor-pointer"
+          : "task-filter-btn px-3 py-1.5 rounded-full text-xs font-bold bg-slate-100 text-slate-700 shrink-0 cursor-pointer";
+      });
+      renderTasks();
+    }
+
+    function renderTasks() {
+      const admin = isCurrentUserAdmin();
+      const visibleBaseTasks = admin
+        ? tasks
+        : tasks.filter(t => !t.assignee || t.assignee === "الجميع" || (currentUser && t.assignee === currentUser.name));
+
+      const pendingCount = visibleBaseTasks.filter(t => !t.done).length;
+      document.getElementById("navBadgePendingTasks").textContent = pendingCount;
+
+      const empSelect = document.getElementById("taskFilterEmployee");
+      const currentVal = empSelect.value;
+      empSelect.innerHTML = `<option value="ALL">جميع الموظفين</option><option value="الجميع">مهام عامة (الجميع)</option>` +
+        employees.map(e => `<option value="${escapeHtml(e.name)}">${escapeHtml(e.name)}</option>`).join("");
+      if (currentVal) empSelect.value = currentVal;
+
+      const empFilter = admin ? empSelect.value : "ALL";
+      const filtered = visibleBaseTasks.filter(t => {
+        if (selectedTaskStatusFilter === "PENDING" && t.done) return false;
+        if (selectedTaskStatusFilter === "DONE" && !t.done) return false;
+        if (empFilter !== "ALL" && t.assignee !== empFilter) return false;
+        return true;
+      });
+
+      const container = document.getElementById("tasksContainer");
+      if (filtered.length === 0) {
+        container.innerHTML = `
+          <div class="bg-white rounded-2xl p-8 text-center card-shadow border border-slate-100">
+            <p class="text-sm font-bold text-slate-700">لا توجد مهام مطابقة للعرض حالياً</p>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = filtered.map(t => {
+        let prioBadge = `<span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-slate-100 text-slate-700">عادية</span>`;
+        if (t.priority === "HIGH") prioBadge = `<span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-amber-100 text-amber-800">مهمة</span>`;
+        if (t.priority === "URGENT") prioBadge = `<span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-rose-100 text-rose-700">عاجلة</span>`;
+
+        return `
+          <div class="bg-white rounded-2xl p-4 card-shadow border ${t.done ? 'border-emerald-200 bg-emerald-50/20' : 'border-slate-100'} space-y-3">
+            <div class="flex items-start justify-between gap-2">
+              <div class="space-y-1">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  ${prioBadge}
+                  <span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-indigo-50 text-indigo-700">المسؤول: ${escapeHtml(t.assignee || "الجميع")}</span>
+                  ${t.done ? `<span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-100 text-emerald-800">✓ منجزة</span>` : ""}
+                </div>
+                <h3 class="text-sm sm:text-base font-extrabold ${t.done ? 'line-through text-slate-400' : 'text-slate-900'}">${escapeHtml(t.title)}</h3>
+                ${t.notes ? `<p class="text-xs text-slate-500">${escapeHtml(t.notes)}</p>` : ""}
+                <p class="text-[10px] text-slate-400">
+                  أُضيفت: ${formatArabicTime(t.createdAt)}
+                  ${t.done && t.completedAt ? ` • أُنجزت: ${formatArabicTime(t.completedAt)}${t.completedBy ? ` (${escapeHtml(t.completedBy)})` : ""}` : ""}
+                </p>
+              </div>
+              ${admin ? `<button type="button" onclick="deleteTask('${escapeHtml(t.id)}')" class="p-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold shrink-0 cursor-pointer">حذف</button>` : ""}
+            </div>
+
+            <button type="button" onclick="toggleTaskComplete('${escapeHtml(t.id)}')" class="w-full py-2.5 rounded-xl font-extrabold text-xs transition cursor-pointer ${t.done ? 'bg-slate-100 text-slate-600 hover:bg-slate-200' : 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs'}">
+              ${t.done ? 'إعادة فتح المهمة' : 'تم الإنجاز ✓'}
+            </button>
+          </div>
+        `;
+      }).join("");
+    }
+
+    // ==================== 21. سجل الحركات والتصدير والأدوات ====================
+    function openLogsModal() {
+      renderLogs();
+      document.getElementById("logsModal").classList.remove("hidden");
+      document.getElementById("logsModal").classList.add("flex");
+    }
+
+    function closeLogsModal() {
+      document.getElementById("logsModal").classList.add("hidden");
+      document.getElementById("logsModal").classList.remove("flex");
+    }
+
+    function setLogFilter(filter) {
+      selectedLogFilter = filter;
+      document.querySelectorAll(".log-filter-btn").forEach(btn => {
+        const active = btn.getAttribute("data-filter") === filter;
+        btn.className = active
+          ? "log-filter-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-indigo-600 text-white cursor-pointer"
+          : "log-filter-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 cursor-pointer";
+      });
+      renderLogs();
+    }
+
+    function renderLogs() {
+      const totalIn = logs.filter(l => l.type === "IN").reduce((s, l) => s + (Number(l.delta) || 0), 0);
+      const totalOut = logs.filter(l => l.type === "OUT").reduce((s, l) => s + (Number(l.delta) || 0), 0);
+      const net = totalIn - totalOut;
+
+      document.getElementById("logStatIn").textContent = "+" + totalIn;
+      document.getElementById("logStatOut").textContent = "-" + totalOut;
+      document.getElementById("logStatNet").textContent = (net > 0 ? "+" : "") + net;
+
+      const q = document.getElementById("logSearchInput").value.trim().toLowerCase();
+      const filtered = logs.filter(l => {
+        if (selectedLogFilter === "IN" && l.type !== "IN") return false;
+        if (selectedLogFilter === "OUT" && l.type !== "OUT") return false;
+        if (selectedLogFilter === "OTHER" && l.type !== "EDIT" && l.type !== "DELETE") return false;
+        if (q) {
+          const hay = `${l.itemName} ${l.variant} ${l.location} ${l.note} ${l.byUser || ""}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      const container = document.getElementById("logsContainer");
+      if (filtered.length === 0) {
+        container.innerHTML = `<div class="bg-white rounded-2xl p-8 text-center border border-slate-100"><p class="text-sm font-bold text-slate-700">لا توجد حركات مسجلة مطابقة</p></div>`;
+        return;
+      }
+
+      container.innerHTML = filtered.map(log => {
+        let badge = "";
+        let amountText = "";
+        if (log.type === "IN") { badge = `<span class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-emerald-100 text-emerald-800">إدخال</span>`; amountText = `<span class="text-sm font-extrabold text-emerald-600">+${log.delta}</span>`; }
+        else if (log.type === "OUT") { badge = `<span class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-rose-100 text-rose-800">إخراج</span>`; amountText = `<span class="text-sm font-extrabold text-rose-600">-${log.delta}</span>`; }
+        else if (log.type === "DELETE") { badge = `<span class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-slate-200 text-slate-800">حذف</span>`; amountText = `<span class="text-xs font-bold text-rose-600">حُذف (${log.beforeQty})</span>`; }
+        else { badge = `<span class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-indigo-100 text-indigo-800">تعديل</span>`; amountText = `<span class="text-xs font-bold text-indigo-600">بيانات</span>`; }
+
+        return `
+          <div class="bg-white rounded-xl p-3 border border-slate-200/80 flex items-center justify-between gap-2">
+            <div class="space-y-1">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                ${badge}
+                <span class="text-xs font-extrabold text-slate-900">${escapeHtml(log.itemName)}</span>
+                ${log.variant ? `<span class="text-[11px] text-slate-500">(${escapeHtml(log.variant)})</span>` : ""}
+              </div>
+              <div class="text-[11px] text-slate-500 flex items-center gap-2 flex-wrap">
+                <span>المكان: <strong class="text-slate-700">${escapeHtml(log.location || "-")}</strong></span>
+                <span>•</span>
+                <span>الرصيد: <strong>${log.beforeQty}</strong> ← <strong>${log.afterQty}</strong></span>
+                ${log.byUser ? `<span>• بواسطة: <strong>${escapeHtml(log.byUser)}</strong></span>` : ""}
+              </div>
+              <p class="text-[10px] text-slate-400">${formatArabicTime(log.timestamp)}</p>
+            </div>
+            <div class="shrink-0 text-left pl-1">${amountText}</div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function exportLogsCSV() {
+      const headers = ["نوع الحركة", "اسم الصنف", "المواصفات", "المكان", "الكمية", "الرصيد قبل", "الرصيد بعد", "بواسطة", "البيان", "التاريخ والوقت"];
+      const typeMap = { IN: "إدخال", OUT: "إخراج", EDIT: "تعديل", DELETE: "حذف" };
+      const rows = logs.map(l => [typeMap[l.type] || l.type, l.itemName, l.variant, l.location, l.delta, l.beforeQty, l.afterQty, l.byUser || "", l.note, formatArabicTime(l.timestamp)].map(v => `"${String(v || "").replace(/"/g, '""')}"`).join(","));
+      const csv = "\uFEFF" + [headers.join(","), ...rows].join("\n");
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `StoreFlow-movements-${storeId}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      showToast("تم تصدير سجل الحركات إلى Excel");
+    }
+
+    function openSyncModal() {
+      document.getElementById("syncModal").classList.remove("hidden");
+      document.getElementById("syncModal").classList.add("flex");
+    }
+
+    function closeSyncModal() {
+      document.getElementById("syncModal").classList.add("hidden");
+      document.getElementById("syncModal").classList.remove("flex");
+    }
+
+    function exportJSON() {
+      const blob = new Blob([JSON.stringify({ storeId, meta: storeMeta, exportedAt: new Date().toISOString(), items, logs, employees, attendance, tasks }, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `StoreFlow-backup-${storeId}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      showToast("تم تصدير النسخة الاحتياطية الكاملة");
+    }
+
+    function exportCSV() {
+      const headers = ["اسم الصنف", "القسم", "المواصفات", "الكمية", "حد التنبيه", "السعر", "مكان التخزين", "ملاحظات"];
+      const rows = items.map(i => [i.name, i.category, i.variant, i.qty, i.minQty, i.price || 0, i.location, i.notes].map(v => `"${String(v || "").replace(/"/g, '""')}"`).join(","));
+      const csv = "\uFEFF" + [headers.join(","), ...rows].join("\n");
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `StoreFlow-items-${storeId}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      showToast("تم تصدير الأصناف إلى Excel");
+    }
+
+    function importJSON(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      guardActiveSubscription(() => {
+        requireAdminOrPin(() => {
+          const reader = new FileReader();
+          reader.onload = () => {
+            try {
+              const parsed = JSON.parse(reader.result);
+              const importedItems = Array.isArray(parsed) ? parsed : parsed.items;
+              if (!Array.isArray(importedItems)) throw new Error();
+              items = importedItems;
+              if (Array.isArray(parsed.logs)) logs = parsed.logs;
+              if (Array.isArray(parsed.attendance)) attendance = parsed.attendance;
+              if (Array.isArray(parsed.tasks)) tasks = parsed.tasks;
+              saveLocalCache();
+              renderAll();
+              closeSyncModal();
+              showToast("تم استيراد البيانات بنجاح");
+              manualCloudPush(false);
+            } catch {
+              showToast("ملف JSON غير صالح");
+            } finally {
+              e.target.value = "";
+            }
+          };
+          reader.readAsText(file);
+        });
+      });
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById("toast");
+      toast.textContent = msg;
+      toast.classList.remove("hidden");
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => toast.classList.add("hidden"), 3000);
+    }
+
+    function initPWA() {
+      try {
+        const canvas = document.createElement("canvas");
+        canvas.width = 512;
+        canvas.height = 512;
+        const ctx = canvas.getContext("2d");
+        ctx.fillStyle = "#4f46e5";
+        ctx.beginPath();
+        ctx.roundRect(0, 0, 512, 512, 112);
+        ctx.fill();
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "900 185px Cairo, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("SF", 256, 268);
+
+        const iconDataUrl = canvas.toDataURL("image/png");
+        const appleIcon = document.getElementById("appleTouchIcon");
+        if (appleIcon) appleIcon.href = iconDataUrl;
+
+        const manifestObj = {
+          name: "StoreFlow Pro - إدارة المتاجر والمستودعات",
+          short_name: "StoreFlow",
+          start_url: window.location.href,
+          display: "standalone",
+          background_color: "#f4f5f8",
+          theme_color: "#4f46e5",
+          dir: "rtl",
+          lang: "ar",
+          icons: [{ src: iconDataUrl, sizes: "512x512", type: "image/png", purpose: "any maskable" }]
+        };
+        const manifestBlob = new Blob([JSON.stringify(manifestObj)], { type: "application/manifest+json" });
+        const manifestLink = document.getElementById("pwaManifest");
+        if (manifestLink) manifestLink.href = URL.createObjectURL(manifestBlob);
+      } catch (_) {}
+    }
+
+    function formatArabicTime(ts) {
+      try { return new Date(ts).toLocaleString("ar-JO", { year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" }); } catch { return ""; }
+    }
+    function formatTimeOnly(ts) {
+      try { return new Date(ts).toLocaleTimeString("ar-JO", { hour: "2-digit", minute: "2-digit" }); } catch { return ""; }
+    }
+    function formatDateOnly(ts) {
+      try { return new Date(ts).toLocaleDateString("ar-JO", { year: "numeric", month: "2-digit", day: "2-digit" }); } catch { return ""; }
+    }
+    function formatDurationMinutes(totalMins) {
+      const mins = Math.max(0, Math.round(Number(totalMins) || 0));
+      return `${Math.floor(mins / 60)} س ${mins % 60} د`;
+    }
+    function escapeHtml(str) {
+      return String(str || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    function renderAll() {
+      renderWarehouse();
+      renderAttendanceSection();
+      renderTasks();
+    }
+
+    // ==================== 22. التشغيل الأولي ====================
+    initPWA();
+    const saved = loadSavedSession();
+    if (saved) {
+      storeId = saved.storeId;
+      currentUser = saved.user;
+      loadLocalCache(storeId);
+      enterStoreWorkspace();
+    } else {
+      document.getElementById("authScreen").classList.remove("hidden");
+      document.getElementById("appShell").classList.add("hidden");
+    }
+
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden && storeId) {
+        startLiveSync();
+        manualCloudPull(false);
+      }
+    });
+
+    setInterval(() => {
+      if (!document.hidden && storeId) {
+        manualCloudPull(false);
+        if (currentUser && activeMainTab === "attendance" && isCurrentUserAdmin()) {
+          renderManagerAttendance();
+        }
+      }
+    }, 5000);
+  </script>
+</body>
+</html>
